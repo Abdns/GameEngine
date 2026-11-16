@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="AssetBuilder" />
+    <Filter Include="AssetBuilder\Loaders" />
+    <Filter Include="assets" />
+    <Filter Include="assets\images" />
+    <Filter Include="assets\models" />
+    <Filter Include="assets\models\Gizmo" />
+    <Filter Include="assets\models\TestShapes" />
+    <Filter Include="engine" />
+    <Filter Include="engine\source" />
+    <Filter Include="engine\source\Assets" />
+    <Filter Include="engine\source\Core" />
+    <Filter Include="engine\source\Platform" />
+    <Filter Include="engine\source\Platform\PlatformApi" />
+    <Filter Include="engine\source\Platform\win32" />
+    <Filter Include="engine\source\Platform\win32\src" />
+    <Filter Include="vs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\.vserunonsave" />
+    <ClInclude Include="..\AssetBuilder\AssetBuilder.cpp">
+      <Filter>AssetBuilder</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\ImportChecks.h">
+      <Filter>AssetBuilder</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\Cubemap.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\GLB.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\Half.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\HDR.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\Json.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\TGA.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClCompile Include="..\AssetBuilder\Main.cpp">
+      <Filter>AssetBuilder</Filter>
+    </ClCompile>
+    <None Include="..\assets\assets.enga">
+      <Filter>assets</Filter>
+    </None>
+    <None Include="..\assets\images\font_atlas.tga">
+      <Filter>assets\images</Filter>
+    </None>
+    <None Include="..\assets\images\sky.hdr">
+      <Filter>assets\images</Filter>
+    </None>
+    <None Include="..\assets\images\TestTexture.tga">
+      <Filter>assets\images</Filter>
+    </None>
+    <None Include="..\assets\models\Gizmo\Gizmo.glb">
+      <Filter>assets\models\Gizmo</Filter>
+    </None>
+    <None Include="..\assets\models\TestShapes\RiggedColumn.glb">
+      <Filter>assets\models\TestShapes</Filter>
+    </None>
+    <None Include="..\assets\models\TestShapes\TestMale.glb">
+      <Filter>assets\models\TestShapes</Filter>
+    </None>
+    <None Include="..\assets\models\TestShapes\TestShapes.glb">
+      <Filter>assets\models\TestShapes</Filter>
+    </None>
+    <None Include="..\assets\presets.engp">
+      <Filter>assets</Filter>
+    </None>
+    <None Include="..\build.bat" />
+    <ClInclude Include="..\engine\source\Assets\EngaFormat.h">
+      <Filter>engine\source\Assets</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\EngineMath.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Intrinsics.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Memory.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Strings.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Types.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\ImageFormat.h">
+      <Filter>engine\source\Platform\PlatformApi</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32FileIO.cpp">
+      <Filter>engine\source\Platform\win32\src</Filter>
+    </ClInclude>
+    <None Include="..\Sync-Projects.bat" />
+    <None Include="..\vs\Build.ps1">
+      <Filter>vs</Filter>
+    </None>
+    <None Include="..\vs\New-BuildToolsSettings.ps1">
+      <Filter>vs</Filter>
+    </None>
+    <None Include="..\vs\Open.cmd">
+      <Filter>vs</Filter>
+    </None>
+    <None Include="..\vs\README.md">
+      <Filter>vs</Filter>
+    </None>
+    <None Include="..\vs\Sync-Projects.ps1">
+      <Filter>vs</Filter>
+    </None>
+  </ItemGroup>
+</Project>

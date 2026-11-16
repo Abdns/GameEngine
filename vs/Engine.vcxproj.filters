@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="AssetBuilder" />
+    <Filter Include="AssetBuilder\Loaders" />
+    <Filter Include="assets" />
+    <Filter Include="engine" />
+    <Filter Include="engine\source" />
+    <Filter Include="engine\source\Assets" />
+    <Filter Include="engine\source\Core" />
+    <Filter Include="engine\source\Game" />
+    <Filter Include="engine\source\Game\src" />
+    <Filter Include="engine\source\Game\src\Animations" />
+    <Filter Include="engine\source\Game\src\Assets" />
+    <Filter Include="engine\source\Game\src\Editor" />
+    <Filter Include="engine\source\Game\src\Physics" />
+    <Filter Include="engine\source\Game\src\SaveLoad" />
+    <Filter Include="engine\source\Game\src\UI" />
+    <Filter Include="engine\source\Graphics" />
+    <Filter Include="engine\source\Graphics\Vulkan" />
+    <Filter Include="engine\source\Graphics\Vulkan\shaders" />
+    <Filter Include="engine\source\Graphics\Vulkan\shaders\interop" />
+    <Filter Include="engine\source\Graphics\Vulkan\shaders\UI" />
+    <Filter Include="engine\source\Platform" />
+    <Filter Include="engine\source\Platform\PlatformApi" />
+    <Filter Include="engine\source\Platform\win32" />
+    <Filter Include="engine\source\Platform\win32\src" />
+    <Filter Include="saves" />
+    <Filter Include="saves\entities" />
+    <Filter Include="saves\prefabs" />
+    <Filter Include="vs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\.vserunonsave" />
+    <ClInclude Include="..\AssetBuilder\AssetBuilder.cpp">
+      <Filter>AssetBuilder</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\ImportChecks.h">
+      <Filter>AssetBuilder</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\Cubemap.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\GLB.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\Half.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\HDR.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\Json.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\TGA.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Main.cpp">
+      <Filter>AssetBuilder</Filter>
+    </ClInclude>
+    <None Include="..\assets\assets.enga">
+      <Filter>assets</Filter>
+    </None>
+    <None Include="..\build.bat" />
+    <ClInclude Include="..\engine\source\Assets\EngaFormat.h">
+      <Filter>engine\source\Assets</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\EngineMath.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Intrinsics.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Memory.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Strings.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Types.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Animations\Animations.cpp">
+      <Filter>engine\source\Game\src\Animations</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Assets\AssetImport.cpp">
+      <Filter>engine\source\Game\src\Assets</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Assets\AssetReadWrite.cpp">
+      <Filter>engine\source\Game\src\Assets</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Assets\AssetStore.cpp">
+      <Filter>engine\source\Game\src\Assets</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Camera.cpp">
+      <Filter>engine\source\Game\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Editor\DebugEditor.cpp">
+      <Filter>engine\source\Game\src\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Editor\EditorUI.cpp">
+      <Filter>engine\source\Game\src\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Editor\Gizmo.cpp">
+      <Filter>engine\source\Game\src\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Editor\MapBuilder.cpp">
+      <Filter>engine\source\Game\src\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Entity.cpp">
+      <Filter>engine\source\Game\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\EntityStorage.cpp">
+      <Filter>engine\source\Game\src</Filter>
+    </ClInclude>
+    <ClCompile Include="..\engine\source\Game\src\Game.cpp">
+      <Filter>engine\source\Game\src</Filter>
+    </ClCompile>
+    <ClInclude Include="..\engine\source\Game\src\GameInput.cpp">
+      <Filter>engine\source\Game\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Material.cpp">
+      <Filter>engine\source\Game\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Physics\Collider.cpp">
+      <Filter>engine\source\Game\src\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\SaveLoad\Parser.cpp">
+      <Filter>engine\source\Game\src\SaveLoad</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\SaveLoad\SaveLoad.cpp">
+      <Filter>engine\source\Game\src\SaveLoad</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\UI\Text.cpp">
+      <Filter>engine\source\Game\src\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\UI\UI.cpp">
+      <Filter>engine\source\Game\src\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\shaders\interop\ShaderData.h">
+      <Filter>engine\source\Graphics\Vulkan\shaders\interop</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\shaders\interop\ShaderResources.h">
+      <Filter>engine\source\Graphics\Vulkan\shaders\interop</Filter>
+    </ClInclude>
+    <None Include="..\engine\source\Graphics\Vulkan\shaders\lit.hlsl">
+      <Filter>engine\source\Graphics\Vulkan\shaders</Filter>
+    </None>
+    <None Include="..\engine\source\Graphics\Vulkan\shaders\post.hlsl">
+      <Filter>engine\source\Graphics\Vulkan\shaders</Filter>
+    </None>
+    <None Include="..\engine\source\Graphics\Vulkan\shaders\UI\UI.hlsl">
+      <Filter>engine\source\Graphics\Vulkan\shaders\UI</Filter>
+    </None>
+    <None Include="..\engine\source\Graphics\Vulkan\shaders\UI\uirect.hlsl">
+      <Filter>engine\source\Graphics\Vulkan\shaders\UI</Filter>
+    </None>
+    <None Include="..\engine\source\Graphics\Vulkan\shaders\unlit.hlsl">
+      <Filter>engine\source\Graphics\Vulkan\shaders</Filter>
+    </None>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\Vulkan.h">
+      <Filter>engine\source\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanCore.cpp">
+      <Filter>engine\source\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanDebug.cpp">
+      <Filter>engine\source\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanDevice.cpp">
+      <Filter>engine\source\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanFrame.cpp">
+      <Filter>engine\source\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanMemory.cpp">
+      <Filter>engine\source\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanPasses.cpp">
+      <Filter>engine\source\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanPipeline.cpp">
+      <Filter>engine\source\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanRender.h">
+      <Filter>engine\source\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanRenderer.cpp">
+      <Filter>engine\source\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanResources.cpp">
+      <Filter>engine\source\Graphics\Vulkan</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\ImageFormat.h">
+      <Filter>engine\source\Platform\PlatformApi</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\PlatformAPI.h">
+      <Filter>engine\source\Platform\PlatformApi</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\RenderCommands.h">
+      <Filter>engine\source\Platform\PlatformApi</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\RenderDescription.h">
+      <Filter>engine\source\Platform\PlatformApi</Filter>
+    </ClInclude>
+    <ClCompile Include="..\engine\source\Platform\win32\Program.cpp">
+      <Filter>engine\source\Platform\win32</Filter>
+    </ClCompile>
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32FileIO.cpp">
+      <Filter>engine\source\Platform\win32\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32GameCode.cpp">
+      <Filter>engine\source\Platform\win32\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32GDI.cpp">
+      <Filter>engine\source\Platform\win32\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32Input.cpp">
+      <Filter>engine\source\Platform\win32\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32Memory.cpp">
+      <Filter>engine\source\Platform\win32\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32Replay.cpp">
+      <Filter>engine\source\Platform\win32\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32Sound.cpp">
+      <Filter>engine\source\Platform\win32\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32Timer.cpp">
+      <Filter>engine\source\Platform\win32\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32Window.cpp">
+      <Filter>engine\source\Platform\win32\src</Filter>
+    </ClInclude>
+    <None Include="..\saves\entities\1.txt">
+      <Filter>saves\entities</Filter>
+    </None>
+    <None Include="..\saves\prefabs\Entity5.txt">
+      <Filter>saves\prefabs</Filter>
+    </None>
+    <None Include="..\Sync-Projects.bat" />
+    <None Include="..\vs\Build.ps1">
+      <Filter>vs</Filter>
+    </None>
+    <None Include="..\vs\New-BuildToolsSettings.ps1">
+      <Filter>vs</Filter>
+    </None>
+    <None Include="..\vs\Open.cmd">
+      <Filter>vs</Filter>
+    </None>
+    <None Include="..\vs\README.md">
+      <Filter>vs</Filter>
+    </None>
+    <None Include="..\vs\Sync-Projects.ps1">
+      <Filter>vs</Filter>
+    </None>
+  </ItemGroup>
+</Project>
