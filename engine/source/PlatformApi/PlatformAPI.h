@@ -17,6 +17,7 @@ typedef PLATFORM_WRITE_ENTIRE_FILE(platform_write_entire_file);
 #if ENGINE_INTERNAL
 #define DEBUG_PLATFORM_WRITE_ENTIRE_FILE(name) bool32 name(char* Filename, uint32 MemorySize, void* Memory)
 typedef DEBUG_PLATFORM_WRITE_ENTIRE_FILE(debug_platform_write_entire_file);
+typedef file_data platform_build_asset_pack();
 #endif
 
 
@@ -34,6 +35,7 @@ struct game_memory
 
 #if ENGINE_INTERNAL
     debug_platform_write_entire_file* DEBUGPlatformWriteEntireFile;
+    platform_build_asset_pack* PlatformBuildAssetPack;
 #endif
 
 };

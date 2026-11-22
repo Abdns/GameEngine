@@ -12,7 +12,7 @@
 #define ENGA_MAX_SKIN_INFLUENCES 4
 #define ENGA_JOINT_NONE          0xFFFFFFFF
 
-#define ENGA_ASSET_DIR  "..\\EngaAsset"
+#define ENGA_ASSET_DIR  "..\\assets"
 #define ENGA_PACK_PATH  ENGA_ASSET_DIR "\\assets.enga"
 
 struct enga_vertex

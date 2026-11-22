@@ -2,7 +2,7 @@
 #define HDR_H
 
 #include "Types.h"
-#include "Memory.h"
+#include "../ImportChecks.h"
 #include "Half.h"
 
 struct loaded_hdr
@@ -101,14 +101,14 @@ internal loaded_hdr ParseHDR(memory_arena *Arena, void *FileData, uint32 FileSiz
         while (Line[i] >= '0' && Line[i] <= '9') Width = Width * 10 + (uint32)(Line[i++] - '0');
     }
 
-    Assert(Width && Height);
+    RequireAsset(Width && Height && (uint64)Width * Height <= Arena->Size / (4 * sizeof(uint16)));
 
-    uint16 *Pixels = PushArray(Arena, (memory_size)Width * Height * 4, uint16);
-    uint8  *Scan   = PushArray(Arena, (memory_size)Width * 4, uint8);
+    uint16 *Pixels = PushAssetArray<uint16>(Arena, (memory_size)Width * Height * 4);
+    uint8  *Scan   = PushAssetArray<uint8>(Arena, (memory_size)Width * 4);
 
     for (uint32 Y = 0; Y < Height; ++Y)
     {
-        Assert(At + 4 <= FileSize);
+        RequireAsset(At + 4 <= FileSize);
 
         bool32 NewRLE = (Data[At] == 2 && Data[At + 1] == 2 &&
                          (((uint32)Data[At + 2] << 8) | Data[At + 3]) == Width && Width >= 8 && Width < 0x8000);
@@ -122,11 +122,12 @@ internal loaded_hdr ParseHDR(memory_arena *Arena, void *FileData, uint32 FileSiz
                 uint32 X = 0;
                 while (X < Width)
                 {
-                    Assert(At < FileSize);
+                    RequireAsset(At < FileSize);
 
                     uint8 Count = Data[At++];
                     if (Count > 128)
                     {
+                        RequireAsset(At < FileSize && (uint32)(Count - 128) <= Width - X);
                         uint8 Value = Data[At++];
                         for (uint32 i = 0; i < (uint32)(Count - 128) && X < Width; ++i)
                         {
@@ -135,6 +136,7 @@ internal loaded_hdr ParseHDR(memory_arena *Arena, void *FileData, uint32 FileSiz
                     }
                     else
                     {
+                        RequireAsset(Count && Count <= Width - X && Count <= FileSize - At);
                         for (uint32 i = 0; i < Count && X < Width; ++i)
                         {
                             Scan[X++ * 4 + Component] = Data[At++];
@@ -147,7 +149,7 @@ internal loaded_hdr ParseHDR(memory_arena *Arena, void *FileData, uint32 FileSiz
         {
             for (uint32 X = 0; X < Width; ++X)
             {
-                Assert(At + 4 <= FileSize);
+                RequireAsset(At + 4 <= FileSize);
 
                 Scan[X * 4 + 0] = Data[At + 0];
                 Scan[X * 4 + 1] = Data[At + 1];

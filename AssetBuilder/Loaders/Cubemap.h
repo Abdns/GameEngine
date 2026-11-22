@@ -4,7 +4,7 @@
 #include <math.h>
 
 #include "Types.h"
-#include "Memory.h"
+#include "../ImportChecks.h"
 #include "Half.h"
 #include "HDR.h"
 
@@ -68,12 +68,12 @@ internal loaded_cubemap EquirectToCubemap(memory_arena *Arena, loaded_hdr *Sourc
 {
     loaded_cubemap Result = {};
 
-    Assert(Source->Pixels && FaceSize);
+    RequireAsset(Source->Pixels && FaceSize);
 
     uint32 FacesCount = 6;
     uint32 ChannelsPerPixel = 4;
 
-    uint16 *Pixels = PushArray(Arena, (memory_size)FaceSize * FaceSize * FacesCount * ChannelsPerPixel, uint16);
+    uint16 *Pixels = PushAssetArray<uint16>(Arena, (memory_size)FaceSize * FaceSize * FacesCount * ChannelsPerPixel);
 
     for (uint32 Face = 0; Face < FacesCount; ++Face)
     {

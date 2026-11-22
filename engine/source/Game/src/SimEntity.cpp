@@ -20,7 +20,7 @@ enum entity_flag
 
 struct sim_entity
 {
-    uint32      LowStorageIndex;
+    uint32      BaseStorageIndex;
 
     entity_type Type;
     uint32      Flags;

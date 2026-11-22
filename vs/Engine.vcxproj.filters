@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="EngaAsset" />
+    <Filter Include="AssetBuilder" />
+    <Filter Include="AssetBuilder\Loaders" />
+    <Filter Include="assets" />
     <Filter Include="engine" />
     <Filter Include="engine\source" />
+    <Filter Include="engine\source\Assets" />
+    <Filter Include="engine\source\Core" />
     <Filter Include="engine\source\Game" />
     <Filter Include="engine\source\Game\src" />
     <Filter Include="engine\source\Game\src\Assets" />
@@ -19,16 +23,63 @@
     <Filter Include="engine\source\Platform\win32" />
     <Filter Include="engine\source\Platform\win32\src" />
     <Filter Include="engine\source\PlatformApi" />
-    <Filter Include="shared" />
     <Filter Include="vs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\.vserunonsave" />
-    <None Include="..\build.bat" />
-    <None Include="..\EngaAsset\assets.enga">
-      <Filter>EngaAsset</Filter>
+    <ClInclude Include="..\AssetBuilder\AssetBuilder.cpp">
+      <Filter>AssetBuilder</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\ImportChecks.h">
+      <Filter>AssetBuilder</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\Cubemap.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\GLB.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\Half.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\HDR.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\Json.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Loaders\TGA.h">
+      <Filter>AssetBuilder\Loaders</Filter>
+    </ClInclude>
+    <ClInclude Include="..\AssetBuilder\Main.cpp">
+      <Filter>AssetBuilder</Filter>
+    </ClInclude>
+    <None Include="..\assets\assets.enga">
+      <Filter>assets</Filter>
     </None>
+    <None Include="..\build.bat" />
+    <ClInclude Include="..\engine\source\Assets\EngaFormat.h">
+      <Filter>engine\source\Assets</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\EngineMath.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Intrinsics.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Memory.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Strings.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Core\Types.h">
+      <Filter>engine\source\Core</Filter>
+    </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\Assets\AssetAnimation.cpp">
+      <Filter>engine\source\Game\src\Assets</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Assets\AssetImport.cpp">
       <Filter>engine\source\Game\src\Assets</Filter>
     </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\Assets\AssetReadWrite.cpp">
@@ -51,9 +102,6 @@
     </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\Editor\Picking.cpp">
       <Filter>engine\source\Game\src\Editor</Filter>
-    </ClInclude>
-    <ClInclude Include="..\engine\source\Game\src\EntitySpawn.cpp">
-      <Filter>engine\source\Game\src</Filter>
     </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\EntityStorage.cpp">
       <Filter>engine\source\Game\src</Filter>
@@ -145,6 +193,9 @@
     <ClCompile Include="..\engine\source\Platform\win32\Program.cpp">
       <Filter>engine\source\Platform\win32</Filter>
     </ClCompile>
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32FileIO.cpp">
+      <Filter>engine\source\Platform\win32\src</Filter>
+    </ClInclude>
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32GameCode.cpp">
       <Filter>engine\source\Platform\win32\src</Filter>
     </ClInclude>
@@ -169,6 +220,9 @@
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32Window.cpp">
       <Filter>engine\source\Platform\win32\src</Filter>
     </ClInclude>
+    <ClInclude Include="..\engine\source\PlatformApi\ImageFormat.h">
+      <Filter>engine\source\PlatformApi</Filter>
+    </ClInclude>
     <ClInclude Include="..\engine\source\PlatformApi\PlatformAPI.h">
       <Filter>engine\source\PlatformApi</Filter>
     </ClInclude>
@@ -177,33 +231,6 @@
     </ClInclude>
     <ClInclude Include="..\engine\source\PlatformApi\RenderDescription.h">
       <Filter>engine\source\PlatformApi</Filter>
-    </ClInclude>
-    <ClInclude Include="..\shared\EngaFormat.h">
-      <Filter>shared</Filter>
-    </ClInclude>
-    <ClInclude Include="..\shared\EngineMath.h">
-      <Filter>shared</Filter>
-    </ClInclude>
-    <ClInclude Include="..\shared\Half.h">
-      <Filter>shared</Filter>
-    </ClInclude>
-    <ClInclude Include="..\shared\ImageFormat.h">
-      <Filter>shared</Filter>
-    </ClInclude>
-    <ClInclude Include="..\shared\Intrinsics.h">
-      <Filter>shared</Filter>
-    </ClInclude>
-    <ClInclude Include="..\shared\Memory.h">
-      <Filter>shared</Filter>
-    </ClInclude>
-    <ClInclude Include="..\shared\Strings.h">
-      <Filter>shared</Filter>
-    </ClInclude>
-    <ClInclude Include="..\shared\Types.h">
-      <Filter>shared</Filter>
-    </ClInclude>
-    <ClInclude Include="..\shared\Win32FileIO.cpp">
-      <Filter>shared</Filter>
     </ClInclude>
     <None Include="..\Sync-Projects.bat" />
     <None Include="..\vs\Build.ps1">

@@ -22,18 +22,21 @@ function Save-XmlIfChanged($Document, [string]$Path) {
 foreach ($projectName in @('Engine', 'AssetBuilder')) {
     $projectPath = Join-Path $PSScriptRoot ($projectName + '.vcxproj')
     [xml]$project = Get-Content -LiteralPath $projectPath -Raw
-    $roots = if ($projectName -eq 'Engine') { @('engine\source', 'shared') } else { @('tools\AssetBuilder', 'shared', 'assets') }
+    $roots = if ($projectName -eq 'Engine') { @('engine\source', 'AssetBuilder') } else { @('AssetBuilder', 'engine\source\Core', 'engine\source\Assets', 'assets') }
     $files = @($roots | ForEach-Object {
         Get-ChildItem -LiteralPath (Join-Path $projectRoot $_) -File -Recurse |
             Where-Object { $_.FullName -notmatch '[\\/]\.vs[\\/]' -and ($projectName -eq 'AssetBuilder' -or $_.Extension -in @('.cpp', '.c', '.h', '.hpp', '.inl', '.hlsl')) }
     })
+    if ($projectName -eq 'AssetBuilder') {
+        $files += Get-Item -LiteralPath (Join-Path $projectRoot 'engine\source\PlatformApi\ImageFormat.h'), (Join-Path $projectRoot 'engine\source\Platform\win32\src\Win32FileIO.cpp')
+    }
     $files += @(Get-ChildItem -LiteralPath $projectRoot -File -Filter '*.bat')
     $files += Get-Item -LiteralPath (Join-Path $projectRoot '.vserunonsave')
     $files += @(Get-ChildItem -LiteralPath $PSScriptRoot -File | Where-Object { $_.Extension -in @('.ps1', '.cmd', '.bat', '.md') })
-    if (Test-Path -LiteralPath (Join-Path $projectRoot 'EngaAsset\assets.enga')) { $files += Get-Item -LiteralPath (Join-Path $projectRoot 'EngaAsset\assets.enga') }
+    if (Test-Path -LiteralPath (Join-Path $projectRoot 'assets\assets.enga')) { $files += Get-Item -LiteralPath (Join-Path $projectRoot 'assets\assets.enga') }
     $entries = @($files | Sort-Object FullName -Unique | ForEach-Object {
         $relative = $_.FullName.Substring($projectRoot.Length + 1)
-        $isUnit = if ($projectName -eq 'Engine') { $relative -in @('engine\source\Game\src\Game.cpp', 'engine\source\Platform\win32\Program.cpp') } else { $relative -eq 'tools\AssetBuilder\AssetBuilder.cpp' }
+        $isUnit = if ($projectName -eq 'Engine') { $relative -in @('engine\source\Game\src\Game.cpp', 'engine\source\Platform\win32\Program.cpp') } else { $relative -eq 'AssetBuilder\Main.cpp' }
         $kind = if ($isUnit) { 'ClCompile' } elseif ($_.Extension -in @('.cpp', '.c', '.h', '.hpp', '.inl')) { 'ClInclude' } else { 'None' }
         [PSCustomObject]@{ Include = '..\' + $relative; Filter = [IO.Path]::GetDirectoryName($relative); Kind = $kind }
     })

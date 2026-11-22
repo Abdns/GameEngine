@@ -23,7 +23,7 @@
     <NMakeCleanCommandLine>if exist "$(ProjectDir)..\build" rd /s /q "$(ProjectDir)..\build"</NMakeCleanCommandLine>
     <NMakeOutput>$(ProjectDir)..\build\Engine.exe</NMakeOutput>
     <NMakePreprocessorDefinitions>ENGINE_INTERNAL=1;ENGINE_SLOW=1;ENGINE_WIN32=1;VK_USE_PLATFORM_WIN32_KHR;UNICODE;_UNICODE;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <NMakeIncludeSearchPath>$(ProjectDir)..\engine\source;$(ProjectDir)..\shared;$(ProjectDir)..\engine\source\Game\src;$(ProjectDir)..\engine\source\PlatformApi;$(ProjectDir)..\engine\source\Game\src\Assets;$(ProjectDir)..\engine\source\Platform\win32\include;$(ProjectDir)..\engine\source\Platform\win32\src;$(ProjectDir)..\engine\source\Graphics\Vulkan;$(ProjectDir)..\engine\source\Game\src\Editor;$(ProjectDir)..\engine\source\Game\src\UI;$(VULKAN_SDK)\Include;$(VC_IncludePath);$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\um;$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\shared;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
+    <NMakeIncludeSearchPath>$(ProjectDir)..\engine\source;$(ProjectDir)..\engine\source\Core;$(ProjectDir)..\engine\source\Assets;$(ProjectDir)..\AssetBuilder;$(ProjectDir)..\engine\source\Game\src;$(ProjectDir)..\engine\source\PlatformApi;$(ProjectDir)..\engine\source\Game\src\Assets;$(ProjectDir)..\engine\source\Platform\win32\include;$(ProjectDir)..\engine\source\Platform\win32\src;$(ProjectDir)..\engine\source\Graphics\Vulkan;$(ProjectDir)..\engine\source\Game\src\Editor;$(ProjectDir)..\engine\source\Game\src\UI;$(VULKAN_SDK)\Include;$(VC_IncludePath);$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\um;$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\shared;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
     <LocalDebuggerCommand>$(ProjectDir)..\build\Engine.exe</LocalDebuggerCommand>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)..\build</LocalDebuggerWorkingDirectory>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
@@ -31,9 +31,25 @@
   <ItemDefinitionGroup></ItemDefinitionGroup>
   <ItemGroup Label="GeneratedFiles">
     <None Include="..\.vserunonsave" />
+    <ClInclude Include="..\AssetBuilder\AssetBuilder.cpp" />
+    <ClInclude Include="..\AssetBuilder\ImportChecks.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\Cubemap.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\GLB.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\Half.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\HDR.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\Json.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\TGA.h" />
+    <ClInclude Include="..\AssetBuilder\Main.cpp" />
+    <None Include="..\assets\assets.enga" />
     <None Include="..\build.bat" />
-    <None Include="..\EngaAsset\assets.enga" />
+    <ClInclude Include="..\engine\source\Assets\EngaFormat.h" />
+    <ClInclude Include="..\engine\source\Core\EngineMath.h" />
+    <ClInclude Include="..\engine\source\Core\Intrinsics.h" />
+    <ClInclude Include="..\engine\source\Core\Memory.h" />
+    <ClInclude Include="..\engine\source\Core\Strings.h" />
+    <ClInclude Include="..\engine\source\Core\Types.h" />
     <ClInclude Include="..\engine\source\Game\src\Assets\AssetAnimation.cpp" />
+    <ClInclude Include="..\engine\source\Game\src\Assets\AssetImport.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Assets\AssetReadWrite.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Assets\AssetStore.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Camera.cpp" />
@@ -41,7 +57,6 @@
     <ClInclude Include="..\engine\source\Game\src\Editor\EditorUI.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Editor\Gizmo.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Editor\Picking.cpp" />
-    <ClInclude Include="..\engine\source\Game\src\EntitySpawn.cpp" />
     <ClInclude Include="..\engine\source\Game\src\EntityStorage.cpp" />
     <ClCompile Include="..\engine\source\Game\src\Game.cpp" />
     <ClInclude Include="..\engine\source\Game\src\GameInput.cpp" />
@@ -72,6 +87,7 @@
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanRenderer.cpp" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanResources.cpp" />
     <ClCompile Include="..\engine\source\Platform\win32\Program.cpp" />
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32FileIO.cpp" />
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32GameCode.cpp" />
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32GDI.cpp" />
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32Input.cpp" />
@@ -80,18 +96,10 @@
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32Sound.cpp" />
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32Timer.cpp" />
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32Window.cpp" />
+    <ClInclude Include="..\engine\source\PlatformApi\ImageFormat.h" />
     <ClInclude Include="..\engine\source\PlatformApi\PlatformAPI.h" />
     <ClInclude Include="..\engine\source\PlatformApi\RenderCommands.h" />
     <ClInclude Include="..\engine\source\PlatformApi\RenderDescription.h" />
-    <ClInclude Include="..\shared\EngaFormat.h" />
-    <ClInclude Include="..\shared\EngineMath.h" />
-    <ClInclude Include="..\shared\Half.h" />
-    <ClInclude Include="..\shared\ImageFormat.h" />
-    <ClInclude Include="..\shared\Intrinsics.h" />
-    <ClInclude Include="..\shared\Memory.h" />
-    <ClInclude Include="..\shared\Strings.h" />
-    <ClInclude Include="..\shared\Types.h" />
-    <ClInclude Include="..\shared\Win32FileIO.cpp" />
     <None Include="..\Sync-Projects.bat" />
     <None Include="..\vs\Build.ps1" />
     <None Include="..\vs\New-BuildToolsSettings.ps1" />

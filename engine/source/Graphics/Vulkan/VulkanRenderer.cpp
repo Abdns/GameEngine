@@ -85,12 +85,26 @@ internal void InitVulkan(vulkan_context *context, vulkan_resources *res, frame_t
 
 internal void LoadAssets(vulkan_context *context, vulkan_resources *res, render_commands *commands)
 {
-    Assert(res->VertexBuffer.Buffer == VK_NULL_HANDLE);
-    Assert(commands->VertexCount && commands->IndexCount);
-    Assert(commands->MaterialCount && commands->MaterialCount <= MAX_MATERIALS);
+    Assert(commands->MaterialCount <= MAX_MATERIALS);
 
-    res->VertexBuffer   = CreateBuffer(context, Buffer_GpuShared, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, sizeof(vertex) * commands->VertexCount);
-    res->IndexBuffer    = CreateBuffer(context, Buffer_GpuShared, VK_BUFFER_USAGE_INDEX_BUFFER_BIT,   sizeof(uint32) * commands->IndexCount);
+    if (res->VertexBuffer.Buffer)
+    {
+        VkResult Idle = vkDeviceWaitIdle(context->device);
+        Assert(Idle == VK_SUCCESS);
+    }
+
+    if (commands->CommandCounts[Load_Mesh])
+    {
+        Assert(commands->VertexCount && commands->IndexCount);
+        if (res->VertexBuffer.Buffer)
+        {
+            DestroyBuffer(context, &res->VertexBuffer);
+            DestroyBuffer(context, &res->IndexBuffer);
+            ZeroArray(ArrayCount(res->Meshes), res->Meshes);
+        }
+        res->VertexBuffer = CreateBuffer(context, Buffer_GpuShared, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, sizeof(vertex) * commands->VertexCount);
+        res->IndexBuffer = CreateBuffer(context, Buffer_GpuShared, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, sizeof(uint32) * commands->IndexCount);
+    }
 
     gpu_buffer staging = CreateBuffer(context, Buffer_Upload, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, STAGING_MEMORY_SIZE);
 
@@ -119,6 +133,9 @@ internal void LoadAssets(vulkan_context *context, vulkan_resources *res, render_
                 {
                     command_load_texture *entry = (command_load_texture *)header;
 
+                    Assert(entry->TextureHandle < ArrayCount(res->Textures));
+                    gpu_image *previous = &res->Textures[entry->TextureHandle];
+                    if (previous->Image) DestroyImage(context, previous);
                     VkDeviceSize imageSize = (VkDeviceSize)entry->Width * entry->Height * ImageFormatBytes(entry->Format);
 
                     gpu_buffer_slice upload = BufferWrite(&staging, entry->Pixels, imageSize, 16);
@@ -131,6 +148,9 @@ internal void LoadAssets(vulkan_context *context, vulkan_resources *res, render_
                 {
                     command_load_cubemap *entry = (command_load_cubemap *)header;
 
+                    Assert(entry->CubemapHandle < ArrayCount(res->Cubemaps));
+                    gpu_image *previous = &res->Cubemaps[entry->CubemapHandle];
+                    if (previous->Image) DestroyImage(context, previous);
                     VkDeviceSize imageSize = (VkDeviceSize)entry->FaceSize * entry->FaceSize * 6 * ImageFormatBytes(entry->Format);
 
                     gpu_buffer_slice upload = BufferWrite(&staging, entry->Pixels, imageSize, 16);

@@ -4,9 +4,8 @@
 #include "EngineMath.h"
 #include "RenderCommands.h"
 #include <stdio.h>
-// Included through DebugEditor.cpp after game_state is defined in Game.cpp.
 
-internal void DebugUI(game_state *GameState)
+internal void DebugUI(game_memory *Memory, game_state *GameState)
 {
 	ui_context *UI = &GameState->UI;
 
@@ -20,7 +19,7 @@ internal void DebugUI(game_state *GameState)
 
 	for (uint32 Index = 1; Index < Storage->Count; ++Index)
 	{
-		if (Storage->LowEntities[Index].SimVariant.Type == Entity_Null)
+		if (Storage->BaseEntities[Index].SimVariant.Type == Entity_Null)
 		{
 			continue;
 		}
@@ -40,4 +39,20 @@ internal void DebugUI(game_state *GameState)
 			GameState->Gizmo.Selected = Selected ? ENTITY_STORAGE_NONE : Index;
 		}
 	}
+
+#if ENGINE_INTERNAL
+	Layout Assets = CreateLayout(UI, Vector2(20.0f, 160.0f));
+	Assets.Width = 260.0f * UI->DpiRatio;
+	rect2 ImportButton = LayoutRow(&Assets, 28.0f);
+	if (Button(UI, Assets, ImportButton, false, "Rebuild assets"))
+	{
+		GameState->AssetImportStatus = RebuildGameAssets(Memory, GameState, UI->Cmd) ? 1 : -1;
+	}
+	if (GameState->AssetImportStatus)
+	{
+		const char *Status = GameState->AssetImportStatus > 0 ? "Assets reloaded" : "Import failed. See console.";
+		DrawText(UI->Cmd, &UI->Font, Status, Assets.Pivot + Vector2(0.0f, 20.0f * UI->DpiRatio),
+		         18.0f * UI->DpiRatio, Vector4(1, 1, 1, 1));
+	}
+#endif
 }

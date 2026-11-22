@@ -20,7 +20,7 @@ internal void InitTools(game_state *GameState)
     GameState->Gizmo.Selected = ENTITY_STORAGE_NONE;
 }
 
-internal uint32 UpdateDebugEditor(game_state *GameState, sim_region *Region, render_commands *Commands)
+internal uint32 UpdateDebugEditor(game_memory *Memory, game_state *GameState, sim_region *Region, render_commands *Commands)
 {
     game_input *Controls = &GameState->Controls;
     gizmo_context *Gizmo = &GameState->Gizmo;
@@ -33,7 +33,7 @@ internal uint32 UpdateDebugEditor(game_state *GameState, sim_region *Region, ren
 
     game_mouse_input *Mouse = &Controls->Mouse;
     BeginUI(&GameState->UI, Commands, Mouse, Controls->UIScale);
-    DebugUI(GameState);
+    DebugUI(Memory, GameState);
 
     Vector3 CameraSimP = WorldSubtract(GameState->World, &GameState->Camera.Position, &Region->Origin);
     ray PickRay = CameraRayFromScreen(&GameState->Camera, CameraSimP, Mouse->Position.X, Mouse->Position.Y, Controls->ViewportSize.X, Controls->ViewportSize.Y);

@@ -28,6 +28,7 @@ struct game_input
     Vector2 ViewportSize;
     real32  UIScale;
     uint8   Debug;
+    uint8   Save;
 };
 
 internal bool32 IsDebugMode(const game_input *Controls)

@@ -60,10 +60,28 @@ inline real32 Win32GetSecondsElapsed(LARGE_INTEGER Start, LARGE_INTEGER End)
 #include "Win32GameCode.cpp"
 #include "Win32Memory.cpp"
 
+#if ENGINE_INTERNAL
+#include "AssetBuilder.cpp"
+#endif
+
 #include "VulkanRenderer.cpp"
 
 int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLine, int ShowCode)
 {
+#if ENGINE_INTERNAL
+    if (GetFileAttributesA(ENGA_PACK_PATH) == INVALID_FILE_ATTRIBUTES)
+    {
+        file_data Pack = BuildAssetPack();
+        bool32 Written = Pack.Data && Win32WriteEntireFile(ENGA_PACK_PATH, Pack.Size, Pack.Data);
+        Win32FreeFileMemory(Pack.Data);
+        if (!Written)
+        {
+            DebugLog("[assets] Could not generate '%s'.\n", ENGA_PACK_PATH);
+            return 1;
+        }
+    }
+#endif
+
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
     bool32 SleepIsGranular;
@@ -100,6 +118,7 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
     GameMemory.PlatformFreeFileMemory = Win32FreeFileMemory;
 #if ENGINE_INTERNAL
     GameMemory.DEBUGPlatformWriteEntireFile = DEBUGPlatformWriteEntireFile;
+    GameMemory.PlatformBuildAssetPack = BuildAssetPack;
 #endif
     Assert(Samples && GameMemory.PermanentStorage);
 

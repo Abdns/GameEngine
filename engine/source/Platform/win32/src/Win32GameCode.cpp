@@ -96,10 +96,7 @@ void Win32UnloadGameCode(win32_game_code* GameCode)
     GameCode->GetSoundSamples = GameGetSoundSamplesStub;
 }
 
-void Win32ReloadGameCodeIfChanged(win32_game_code* Game,
-                                  char* SourceDLLPath,
-                                  char* TempDLLPath,
-                                  char* LockPath)
+void Win32ReloadGameCodeIfChanged(win32_game_code* Game, char* SourceDLLPath, char* TempDLLPath, char* LockPath)
 {
     FILETIME NewDLLWriteTime = Win32GetLastWriteTime(SourceDLLPath);
     if (CompareFileTime(&NewDLLWriteTime, &Game->DLLLastWriteTime) != 0)

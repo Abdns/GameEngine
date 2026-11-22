@@ -6,7 +6,7 @@ root = true
 ext_command_after = cmd.exe /d /s /c ""$(SolutionDir)\..\build.bat" on-save"
 ext_command_timeout = 120
 
-# These files belong to Engine.exe or offline tools, not Game.dll.
+# These files belong to Engine.exe or the asset builder, not Game.dll.
 [engine/source/{Platform,Graphics}/**]
 ext_command_after = unset
 
@@ -14,7 +14,7 @@ ext_command_after = unset
 ext_command_after = cmd.exe /d /s /c ""$(SolutionDir)\..\build.bat" on-save-shaders"
 ext_command_timeout = 120
 
-[tools/**]
+[AssetBuilder/**]
 ext_command_after = unset
 
 [build/**]

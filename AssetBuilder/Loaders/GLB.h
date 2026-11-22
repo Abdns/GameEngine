@@ -1,9 +1,9 @@
-﻿#ifndef GLB_H
+#ifndef GLB_H
 #define GLB_H
 
 #include "Types.h"
 #include "EngineMath.h"
-#include "Memory.h"
+#include "../ImportChecks.h"
 #include "EngaFormat.h"
 #include "Json.h"
 
@@ -68,10 +68,10 @@ struct glb_animation
 
 internal uint8 *GLBChunk(uint8 *Data, uint32 Size, uint32 *At, uint32 Type, uint32 *OutSize)
 {
-    Assert(*At + GLB_CHUNK_HEADER_SIZE <= Size);
+    RequireAsset(*At + GLB_CHUNK_HEADER_SIZE <= Size);
     uint32 Length    = *(uint32 *)&Data[*At + GLB_CHUNK_LENGTH_OFFSET];
     uint32 ChunkType = *(uint32 *)&Data[*At + GLB_CHUNK_TYPE_OFFSET];
-    Assert(ChunkType == Type && Length <= Size - *At - GLB_CHUNK_HEADER_SIZE);
+    RequireAsset(ChunkType == Type && Length <= Size - *At - GLB_CHUNK_HEADER_SIZE);
 
     uint8 *Result = &Data[*At + GLB_CHUNK_HEADER_SIZE];
     *At += GLB_CHUNK_HEADER_SIZE + Length;
@@ -84,10 +84,10 @@ internal glb_file ParseGLB(memory_arena *Arena, void *Data, uint32 Size)
 {
     uint8 *Bytes = (uint8 *)Data;
 
-    Assert(Bytes && Size >= GLB_HEADER_SIZE);
-    Assert(*(uint32 *)&Bytes[GLB_HEADER_MAGIC_OFFSET] == GLB_MAGIC);
-    Assert(*(uint32 *)&Bytes[GLB_HEADER_VERSION_OFFSET] == GLB_VERSION);
-    Assert(*(uint32 *)&Bytes[GLB_HEADER_LENGTH_OFFSET] <= Size);
+    RequireAsset(Bytes && Size >= GLB_HEADER_SIZE);
+    RequireAsset(*(uint32 *)&Bytes[GLB_HEADER_MAGIC_OFFSET] == GLB_MAGIC);
+    RequireAsset(*(uint32 *)&Bytes[GLB_HEADER_VERSION_OFFSET] == GLB_VERSION);
+    RequireAsset(*(uint32 *)&Bytes[GLB_HEADER_LENGTH_OFFSET] <= Size);
 
     uint32 At = GLB_HEADER_SIZE;
     uint32 JsonSize = 0;
@@ -98,7 +98,7 @@ internal glb_file ParseGLB(memory_arena *Arena, void *Data, uint32 Size)
 
     glb_file Result = {};
     Result.Root = JsonParse(Arena, Json, JsonSize, 0);
-    Assert(Result.Root);
+    RequireAsset(Result.Root);
 
     Result.Accessors   = JsonGet(Result.Root, "accessors");
     Result.BufferViews = JsonGet(Result.Root, "bufferViews");
@@ -148,7 +148,7 @@ internal real32 GLBReadUnorm(uint8 *Element, uint32 ComponentType, uint32 Compon
 internal uint8 *GLBViewData(glb_file *File, uint32 ViewIndex, uint32 *OutSize, uint32 *OutStride)
 {
     json_token *View = JsonAt(File->BufferViews, ViewIndex);
-    Assert(View);
+    RequireAsset(View);
 
     if (JsonU32(JsonGet(View, "buffer"), 0) != 0)
     {
@@ -158,7 +158,7 @@ internal uint8 *GLBViewData(glb_file *File, uint32 ViewIndex, uint32 *OutSize, u
 
     uint32 Offset = JsonU32(JsonGet(View, "byteOffset"), 0);
     uint32 Length = JsonU32(JsonGet(View, "byteLength"), 0);
-    Assert(Offset <= File->BinSize && Length <= File->BinSize - Offset);
+    RequireAsset(Offset <= File->BinSize && Length <= File->BinSize - Offset);
 
     *OutSize   = Length;
     *OutStride = JsonU32(JsonGet(View, "byteStride"), 0);
@@ -177,7 +177,7 @@ internal uint8 *GLBAccessorData(glb_file *File, json_token *AccessorIndex, uint3
     }
 
     json_token *Accessor = JsonAt(File->Accessors, JsonU32(AccessorIndex, 0));
-    Assert(Accessor);
+    RequireAsset(Accessor);
 
     json_token *ViewIndex = JsonGet(Accessor, "bufferView");
     if (!ViewIndex)
@@ -203,14 +203,14 @@ internal uint8 *GLBAccessorData(glb_file *File, json_token *AccessorIndex, uint3
     }
 
     uint32 Stride = ViewStride ? ViewStride : ElementSize;
-    Assert(Stride >= ElementSize);
+    RequireAsset(Stride >= ElementSize);
 
     uint32 Offset = JsonU32(JsonGet(Accessor, "byteOffset"), 0);
     uint32 Count  = JsonU32(JsonGet(Accessor, "count"), 0);
-    Assert(Count && Offset <= ViewSize);
+    RequireAsset(Count && Offset <= ViewSize);
 
     uint64 Span = (uint64)(Count - 1) * Stride + ElementSize;
-    Assert(Span <= (uint64)(ViewSize - Offset));
+    RequireAsset(Span <= (uint64)(ViewSize - Offset));
 
     *OutCount         = Count;
     *OutComponentType = ComponentType;
@@ -229,7 +229,7 @@ internal glb_geometry GLBMeshGeometry(memory_arena *Arena, glb_file *File, json_
     uint32 PosType   = 0;
     uint32 PosStride = 0;
     uint8 *Pos = GLBAccessorData(File, JsonGet(Attributes, "POSITION"), 3, &PosCount, &PosType, &PosStride);
-    Assert(Pos && PosType == GLB_FLOAT && PosCount);
+    RequireAsset(Pos && PosType == GLB_FLOAT && PosCount);
 
     uint32 NormalCount  = 0;
     uint32 NormalType   = 0;
@@ -287,7 +287,7 @@ internal glb_geometry GLBMeshGeometry(memory_arena *Arena, glb_file *File, json_
         return Result;
     }
 
-    Assert(!SourceIndices || IndexType == GLB_USHORT || IndexType == GLB_UINT);
+    RequireAsset(!SourceIndices || IndexType == GLB_USHORT || IndexType == GLB_UINT);
 
     uint32 VertexCount = PosCount;
     uint32 IndexCount  = SourceIndices ? SourceIndexCount : PosCount;
@@ -296,7 +296,7 @@ internal glb_geometry GLBMeshGeometry(memory_arena *Arena, glb_file *File, json_
     uint64 IndexBytes  = (uint64)IndexCount * sizeof(uint32);
     uint64 SkinBytes   = IsSkinned ? (uint64)VertexCount * sizeof(enga_skin_vertex) : 0;
 
-    uint8 *Blob = (uint8 *)PushSize(Arena, VertexBytes + IndexBytes + SkinBytes);
+    uint8 *Blob = (uint8 *)PushAssetSize(Arena, VertexBytes + IndexBytes + SkinBytes);
 
     enga_vertex      *Out     = (enga_vertex *)Blob;
     uint32           *OutIndx = (uint32 *)&Blob[VertexBytes];
@@ -375,7 +375,7 @@ internal glb_geometry GLBMeshGeometry(memory_arena *Arena, glb_file *File, json_
             uint8 *SrcIndex = &SourceIndices[(memory_size)i * IndexStride];
             Src = (IndexType == GLB_USHORT) ? *(uint16 *)SrcIndex : *(uint32 *)SrcIndex;
         }
-        Assert(Src < VertexCount);
+        RequireAsset(Src < VertexCount);
 
         OutIndx[i] = Src;
     }
@@ -484,13 +484,13 @@ internal glb_skeleton GLBSkinSkeleton(memory_arena *Arena, glb_file *File, json_
 
     json_token *Nodes      = JsonGet(File->Root, "nodes");
     json_token *JointNodes = JsonGet(Skin, "joints");
-    Assert(Nodes && JointNodes && JointNodes->Count);
+    RequireAsset(Nodes && JointNodes && JointNodes->Count);
 
     uint32 NodeCount  = Nodes->Count;
     uint32 JointCount = JointNodes->Count;
 
-    uint32 *NodeParent  = PushArray(Arena, NodeCount, uint32);
-    uint32 *NodeToJoint = PushArray(Arena, NodeCount, uint32);
+    uint32 *NodeParent  = PushAssetArray<uint32>(Arena, NodeCount);
+    uint32 *NodeToJoint = PushAssetArray<uint32>(Arena, NodeCount);
     for (uint32 n = 0; n < NodeCount; ++n)
     {
         NodeParent[n]  = ENGA_JOINT_NONE;
@@ -503,7 +503,7 @@ internal glb_skeleton GLBSkinSkeleton(memory_arena *Arena, glb_file *File, json_
         for (uint32 c = 0; c < (Children ? Children->Count : 0); ++c)
         {
             uint32 Child = JsonU32(JsonAt(Children, c), 0);
-            Assert(Child < NodeCount);
+            RequireAsset(Child < NodeCount);
             NodeParent[Child] = n;
         }
     }
@@ -512,16 +512,16 @@ internal glb_skeleton GLBSkinSkeleton(memory_arena *Arena, glb_file *File, json_
     uint32 InverseBindType   = 0;
     uint32 InverseBindStride = 0;
     uint8 *InverseBind = GLBAccessorData(File, JsonGet(Skin, "inverseBindMatrices"), 16, &InverseBindCount, &InverseBindType, &InverseBindStride);
-    Assert(InverseBind && InverseBindType == GLB_FLOAT && InverseBindCount >= JointCount);
+    RequireAsset(InverseBind && InverseBindType == GLB_FLOAT && InverseBindCount >= JointCount);
 
     for (uint32 j = 0; j < JointCount; ++j)
     {
         uint32 NodeIndex = JsonU32(JsonAt(JointNodes, j), 0);
-        Assert(NodeIndex < NodeCount);
+        RequireAsset(NodeIndex < NodeCount);
         NodeToJoint[NodeIndex] = j;
     }
 
-    enga_joint *Joints = PushArray(Arena, JointCount, enga_joint);
+    enga_joint *Joints = PushAssetArray<enga_joint>(Arena, JointCount);
     for (uint32 j = 0; j < JointCount; ++j)
     {
         uint32 NodeIndex = JsonU32(JsonAt(JointNodes, j), 0);
@@ -529,7 +529,7 @@ internal glb_skeleton GLBSkinSkeleton(memory_arena *Arena, glb_file *File, json_
         if (JsonGet(Node, "matrix"))
         {
             DebugLog("GLB: joint node %u uses a matrix, only translation/rotation/scale are supported\n", NodeIndex);
-            Assert(!"joint node uses a matrix");
+            RequireAsset(!"joint node uses a matrix");
         }
 
         enga_joint *Joint = &Joints[j];
@@ -546,7 +546,7 @@ internal glb_skeleton GLBSkinSkeleton(memory_arena *Arena, glb_file *File, json_
         if (Joint->Parent != ENGA_JOINT_NONE && Joint->Parent > j)
         {
             DebugLog("GLB: joint %u is listed before its parent, skin joints must be parent-first\n", j);
-            Assert(!"skin joints are not parent-first");
+            RequireAsset(!"skin joints are not parent-first");
         }
 
         CopySize(sizeof(Joint->InverseBind), &InverseBind[(memory_size)j * InverseBindStride], Joint->InverseBind);
@@ -707,7 +707,7 @@ internal glb_animation GLBSkeletonAnimation(memory_arena *Arena, glb_file *File,
     uint64 ChannelBytes = (uint64)ChannelCount * sizeof(enga_animation_channel);
     uint64 FloatBytes   = (uint64)FloatCount * sizeof(real32);
 
-    uint8 *Blob = (uint8 *)PushSize(Arena, ChannelBytes + FloatBytes);
+    uint8 *Blob = (uint8 *)PushAssetSize(Arena, ChannelBytes + FloatBytes);
     enga_animation_channel *OutChannels = (enga_animation_channel *)Blob;
     real32                 *OutFloats   = (real32 *)&Blob[ChannelBytes];
 
@@ -749,7 +749,7 @@ internal glb_animation GLBSkeletonAnimation(memory_arena *Arena, glb_file *File,
         Float += Source.KeyCount * (1 + ComponentCount);
     }
 
-    Assert(Channel == ChannelCount && Float == FloatCount);
+    RequireAsset(Channel == ChannelCount && Float == FloatCount);
 
     Result.Blob         = Blob;
     Result.BlobSize     = ChannelBytes + FloatBytes;

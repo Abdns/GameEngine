@@ -141,7 +141,7 @@ internal uint32 PickEntity(ray PickRay, sim_region *Region, asset_store *Assets)
         if (RayIntersectsMesh(&Assets->Meshes[Entity->MeshHandle], LocalRay, &Distance) && Distance < BestDistance)
         {
             BestDistance = Distance;
-            Selected = Entity->LowStorageIndex;
+            Selected = Entity->BaseStorageIndex;
         }
     }
     return Selected;

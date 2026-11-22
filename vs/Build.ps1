@@ -22,7 +22,7 @@ try {
 
     $buildMode = $Mode
     if ($Mode -in @('game', 'all')) {
-        $requiredFiles = @($enginePath, (Join-Path $root 'EngaAsset\assets.enga'))
+        $requiredFiles = @($enginePath, (Join-Path $root 'assets\assets.enga'))
         foreach ($shader in Get-ChildItem -LiteralPath (Join-Path $root 'engine\source\Graphics\Vulkan\shaders') -Filter '*.hlsl') {
             $requiredFiles += Join-Path $buildDirectory ('CompiledShaders\' + $shader.BaseName + '.vert.spv')
             $requiredFiles += Join-Path $buildDirectory ('CompiledShaders\' + $shader.BaseName + '.frag.spv')

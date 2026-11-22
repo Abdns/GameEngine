@@ -23,7 +23,7 @@
     <NMakeCleanCommandLine>if exist "$(ProjectDir)..\build" rd /s /q "$(ProjectDir)..\build"</NMakeCleanCommandLine>
     <NMakeOutput>$(ProjectDir)..\build\AssetBuilder.exe</NMakeOutput>
     <NMakePreprocessorDefinitions>ENGINE_INTERNAL=1;ENGINE_SLOW=1;ENGINE_WIN32=1;UNICODE;_UNICODE;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <NMakeIncludeSearchPath>$(ProjectDir)..\tools\AssetBuilder;$(ProjectDir)..\shared;$(VC_IncludePath);$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\um;$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\shared;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
+    <NMakeIncludeSearchPath>$(ProjectDir)..\AssetBuilder;$(ProjectDir)..\engine\source\Core;$(ProjectDir)..\engine\source\Assets;$(ProjectDir)..\engine\source\PlatformApi;$(ProjectDir)..\engine\source\Platform\win32\src;$(VC_IncludePath);$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\um;$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\shared;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
     <LocalDebuggerCommand>$(ProjectDir)..\build\AssetBuilder.exe</LocalDebuggerCommand>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)..\build</LocalDebuggerWorkingDirectory>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
@@ -31,6 +31,16 @@
   <ItemDefinitionGroup></ItemDefinitionGroup>
   <ItemGroup Label="GeneratedFiles">
     <None Include="..\.vserunonsave" />
+    <ClInclude Include="..\AssetBuilder\AssetBuilder.cpp" />
+    <ClInclude Include="..\AssetBuilder\ImportChecks.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\Cubemap.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\GLB.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\Half.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\HDR.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\Json.h" />
+    <ClInclude Include="..\AssetBuilder\Loaders\TGA.h" />
+    <ClCompile Include="..\AssetBuilder\Main.cpp" />
+    <None Include="..\assets\assets.enga" />
     <None Include="..\assets\images\font_atlas.tga" />
     <None Include="..\assets\images\sky.hdr" />
     <None Include="..\assets\images\TestTexture.tga" />
@@ -38,24 +48,17 @@
     <None Include="..\assets\models\TestShapes\RiggedColumn.glb" />
     <None Include="..\assets\models\TestShapes\TestMale.glb" />
     <None Include="..\assets\models\TestShapes\TestShapes.glb" />
+    <None Include="..\assets\presets.engp" />
     <None Include="..\build.bat" />
-    <None Include="..\EngaAsset\assets.enga" />
-    <ClInclude Include="..\shared\EngaFormat.h" />
-    <ClInclude Include="..\shared\EngineMath.h" />
-    <ClInclude Include="..\shared\Half.h" />
-    <ClInclude Include="..\shared\ImageFormat.h" />
-    <ClInclude Include="..\shared\Intrinsics.h" />
-    <ClInclude Include="..\shared\Memory.h" />
-    <ClInclude Include="..\shared\Strings.h" />
-    <ClInclude Include="..\shared\Types.h" />
-    <ClInclude Include="..\shared\Win32FileIO.cpp" />
+    <ClInclude Include="..\engine\source\Assets\EngaFormat.h" />
+    <ClInclude Include="..\engine\source\Core\EngineMath.h" />
+    <ClInclude Include="..\engine\source\Core\Intrinsics.h" />
+    <ClInclude Include="..\engine\source\Core\Memory.h" />
+    <ClInclude Include="..\engine\source\Core\Strings.h" />
+    <ClInclude Include="..\engine\source\Core\Types.h" />
+    <ClInclude Include="..\engine\source\Platform\win32\src\Win32FileIO.cpp" />
+    <ClInclude Include="..\engine\source\PlatformApi\ImageFormat.h" />
     <None Include="..\Sync-Projects.bat" />
-    <ClCompile Include="..\tools\AssetBuilder\AssetBuilder.cpp" />
-    <ClInclude Include="..\tools\AssetBuilder\Loaders\Cubemap.h" />
-    <ClInclude Include="..\tools\AssetBuilder\Loaders\GLB.h" />
-    <ClInclude Include="..\tools\AssetBuilder\Loaders\HDR.h" />
-    <ClInclude Include="..\tools\AssetBuilder\Loaders\Json.h" />
-    <ClInclude Include="..\tools\AssetBuilder\Loaders\TGA.h" />
     <None Include="..\vs\Build.ps1" />
     <None Include="..\vs\New-BuildToolsSettings.ps1" />
     <None Include="..\vs\Open.cmd" />

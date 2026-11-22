@@ -60,12 +60,12 @@ internal sim_entity *GetEntityByStorageIndex(sim_region *Region, uint32 StorageI
     return (Slot && Slot->StorageIndex == StorageIndex) ? Slot->Ptr : 0;
 }
 
-internal Vector3 GetSimSpacePosition(sim_region *Region, low_entity *Stored)
+internal Vector3 GetSimSpacePosition(sim_region *Region, base_entity *Stored)
 {
     return WorldSubtract(Region->World, &Stored->Position, &Region->Origin);
 }
 
-internal sim_entity *AddEntityRaw(sim_region *Region, uint32 StorageIndex, low_entity *Source)
+internal sim_entity *AddEntityRaw(sim_region *Region, uint32 StorageIndex, base_entity *Source)
 {
     Assert(StorageIndex != ENTITY_STORAGE_NONE);
 
@@ -100,12 +100,12 @@ internal sim_entity *AddEntityRaw(sim_region *Region, uint32 StorageIndex, low_e
         ZeroStruct(*Entity);
     }
 
-    Entity->LowStorageIndex = StorageIndex;
+    Entity->BaseStorageIndex = StorageIndex;
 
     return Entity;
 }
 
-internal sim_entity *AddEntityToRegion(sim_region *Region, uint32 StorageIndex, low_entity *Source, Vector3 SimSpaceP)
+internal sim_entity *AddEntityToRegion(sim_region *Region, uint32 StorageIndex, base_entity *Source, Vector3 SimSpaceP)
 {
     sim_entity *Entity = AddEntityRaw(Region, StorageIndex, Source);
 
@@ -130,7 +130,7 @@ internal void LoadEntityReference(sim_region *Region, sim_entity_reference *Refe
 
     if (!Entity)
     {
-        low_entity *Stored = GetLowEntity(Region->Storage, StorageIndex);
+        base_entity *Stored = GetLowEntity(Region->Storage, StorageIndex);
         if (Stored && Stored->SimVariant.Type != Entity_Null)
         {
             Entity = AddEntityRaw(Region, StorageIndex, Stored);
@@ -146,7 +146,7 @@ internal void LoadEntityReference(sim_region *Region, sim_entity_reference *Refe
 
 internal void StoreEntityReference(sim_entity_reference *Reference)
 {
-    Reference->Index = Reference->Ptr ? Reference->Ptr->LowStorageIndex : ENTITY_STORAGE_NONE;
+    Reference->Index = Reference->Ptr ? Reference->Ptr->BaseStorageIndex : ENTITY_STORAGE_NONE;
 }
 
 internal sim_region *BeginSim(memory_arena *SimArena, world *World, entity_storage *Storage, world_position Origin, rectangle3 Bounds, uint32 MaxEntityCount)
@@ -184,7 +184,7 @@ internal sim_region *BeginSim(memory_arena *SimArena, world *World, entity_stora
                     for (uint32 Index = 0; Index < Block->EntityCount; ++Index)
                     {
                         uint32      StorageIndex = Block->StorageIndex[Index];
-                        low_entity *Stored       = &Storage->LowEntities[StorageIndex];
+                        base_entity *Stored       = &Storage->BaseEntities[StorageIndex];
 
                         if (Stored->SimVariant.Type == Entity_Null)
                         {
@@ -215,10 +215,10 @@ internal void EndSim(sim_region *Region, memory_arena *Arena)
     for (uint32 Index = 0; Index < Region->EntityCount; ++Index)
     {
         sim_entity *Entity = &Region->Entities[Index];
-        low_entity *Stored = &Storage->LowEntities[Entity->LowStorageIndex];
+        base_entity *Stored = &Storage->BaseEntities[Entity->BaseStorageIndex];
 
         Stored->SimVariant   = *Entity;
 
-        ChangeEntityLocation(Arena, World, Storage, Entity->LowStorageIndex, MapIntoChunkSpace(World, Region->Origin, Entity->Pose.Position));
+        ChangeEntityLocation(Arena, World, Storage, Entity->BaseStorageIndex, MapIntoChunkSpace(World, Region->Origin, Entity->Pose.Position));
     }
 }

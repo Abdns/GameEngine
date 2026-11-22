@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 #include "Types.h"
-#include "Memory.h"
+#include "../ImportChecks.h"
 #include "Strings.h"
 
 enum json_type
@@ -66,12 +66,12 @@ internal bool32 JsonExpect(json_parser *Parser, char C)
 
 internal json_token *JsonPushToken(json_parser *Parser, uint32 Type)
 {
-    json_token *Token = PushStruct(Parser->Arena, json_token);
+    json_token *Token = PushAssetArray<json_token>(Parser->Arena, 1);
     if (!Parser->Tokens)
     {
         Parser->Tokens = Token;
     }
-    Assert(Token == Parser->Tokens + Parser->TokenCount);
+    RequireAsset(Token == Parser->Tokens + Parser->TokenCount);
 
     ZeroStruct(*Token);
     Token->Type = Type;

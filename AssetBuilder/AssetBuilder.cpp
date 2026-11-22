@@ -1,10 +1,11 @@
 #include <windows.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "Types.h"
-#include "Memory.h"
 #include "Strings.h"
-#include "Win32FileIO.cpp"
 #include "EngaFormat.h"
+#include "ImportChecks.h"
 #include "Loaders/GLB.h"
 #include "Loaders/TGA.h"
 #include "Loaders/HDR.h"
@@ -33,13 +34,19 @@ struct asset_source
     };
 };
 
+struct asset_file_buffer
+{
+    file_data File;
+    ~asset_file_buffer() { Win32FreeFileMemory(File.Data); }
+};
+
 internal file_data ReadAssetFile(const char *Path)
 {
     file_data Result = Win32ReadEntireFile(Path);
     if (!Result.Data)
     {
-        DebugLog("AssetBuilder: cannot read '%s'\n", Path);
-        Assert(Result.Data);
+        fprintf(stderr, "AssetBuilder: cannot read '%s'\n", Path);
+        RequireAsset(Result.Data);
     }
 
     return Result;
@@ -47,9 +54,9 @@ internal file_data ReadAssetFile(const char *Path)
 
 internal void AddAsset(enga_asset_table *Table, asset_source Source)
 {
-    Assert(Table->Count < MAX_PACK_ASSETS);
-    Assert(Source.Name);
-    Assert(Source.Data);
+    RequireAsset(Table->Count < MAX_PACK_ASSETS);
+    RequireAsset(Source.Name);
+    RequireAsset(Source.Data);
 
     asset_descriptor *Entry = &Table->Entries[Table->Count];
     *Entry = {};
@@ -60,7 +67,7 @@ internal void AddAsset(enga_asset_table *Table, asset_source Source)
     {
         case Asset_Mesh:
         {
-            Assert(Source.Mesh.VertexCount);
+            RequireAsset(Source.Mesh.VertexCount);
 
             Entry->Mesh = Source.Mesh;
             Entry->Size = AssetMeshBytes(Source.Mesh);
@@ -68,7 +75,7 @@ internal void AddAsset(enga_asset_table *Table, asset_source Source)
 
         case Asset_Skeleton:
         {
-            Assert(Source.Skeleton.JointCount);
+            RequireAsset(Source.Skeleton.JointCount);
 
             Entry->Skeleton = Source.Skeleton;
             Entry->Size     = (uint64)Source.Skeleton.JointCount * sizeof(enga_joint);
@@ -76,7 +83,7 @@ internal void AddAsset(enga_asset_table *Table, asset_source Source)
 
         case Asset_Animation:
         {
-            Assert(Source.Animation.ChannelCount);
+            RequireAsset(Source.Animation.ChannelCount);
 
             Entry->Animation = Source.Animation;
             Entry->Size      = AssetAnimationBytes(Source.Animation);
@@ -84,7 +91,7 @@ internal void AddAsset(enga_asset_table *Table, asset_source Source)
 
         case Asset_Image:
         {
-            Assert(Source.Image.Width && Source.Image.Height && Source.Image.Layers);
+            RequireAsset(Source.Image.Width && Source.Image.Height && Source.Image.Layers);
 
             Entry->Image = Source.Image;
             Entry->Size  = (uint64)Source.Image.Width * Source.Image.Height * Source.Image.Layers *
@@ -93,7 +100,7 @@ internal void AddAsset(enga_asset_table *Table, asset_source Source)
 
         default:
         {
-            Assert(!"unsupported asset type");
+            RequireAsset(!"unsupported asset type");
         } break;
     }
 
@@ -103,14 +110,13 @@ internal void AddAsset(enga_asset_table *Table, asset_source Source)
 
 internal void LoadSkyCubemap(enga_asset_table *Table, memory_arena *Arena, const char *Path, const char *Name, uint32 FaceSize)
 {
-    file_data File = ReadAssetFile(Path);
+    asset_file_buffer Source = { ReadAssetFile(Path) };
 
-    loaded_hdr Equirect = ParseHDR(Arena, File.Data, File.Size);
-    Win32FreeFileMemory(File.Data);
-    Assert(Equirect.Pixels);
+    loaded_hdr Equirect = ParseHDR(Arena, Source.File.Data, Source.File.Size);
+    RequireAsset(Equirect.Pixels);
 
     loaded_cubemap Cube = EquirectToCubemap(Arena, &Equirect, FaceSize);
-    Assert(Cube.Pixels);
+    RequireAsset(Cube.Pixels);
 
     asset_source Cubemap = {};
     Cubemap.Type         = Asset_Image;
@@ -125,10 +131,9 @@ internal void LoadSkyCubemap(enga_asset_table *Table, memory_arena *Arena, const
 
 internal void LoadTexture(enga_asset_table *Table, memory_arena *Arena, const char *Path, const char *Name)
 {
-    file_data File = ReadAssetFile(Path);
-    loaded_bitmap Bitmap = ParseTGA(Arena, File.Data, File.Size);
-    Win32FreeFileMemory(File.Data);
-    Assert(Bitmap.Pixels);
+    asset_file_buffer Source = { ReadAssetFile(Path) };
+    loaded_bitmap Bitmap = ParseTGA(Arena, Source.File.Data, Source.File.Size);
+    RequireAsset(Bitmap.Pixels);
 
     asset_source Texture = {};
     Texture.Type         = Asset_Image;
@@ -264,20 +269,20 @@ internal bool32 LoadImages(enga_asset_table *Table, memory_arena *Arena, const c
 
 internal void LoadGLB(enga_asset_table *Table, memory_arena *Arena, const char *Path)
 {
-    file_data File = ReadAssetFile(Path);
+    asset_file_buffer Source = { ReadAssetFile(Path) };
 
-    glb_file Glb = ParseGLB(Arena, File.Data, File.Size);
-    Assert(Glb.Root);
+    glb_file Glb = ParseGLB(Arena, Source.File.Data, Source.File.Size);
+    RequireAsset(Glb.Root);
 
     json_token *Skins = JsonGet(Glb.Root, "skins");
 
     uint32 SkeletonCount = Skins ? Skins->Count : 0;
-    glb_skeleton *Skeletons = SkeletonCount ? PushArray(Arena, SkeletonCount, glb_skeleton) : 0;
+    glb_skeleton *Skeletons = SkeletonCount ? PushAssetArray<glb_skeleton>(Arena, SkeletonCount) : 0;
     for (uint32 SkinIndex = 0; SkinIndex < SkeletonCount; ++SkinIndex)
     {
         glb_skeleton *Skeleton = &Skeletons[SkinIndex];
         *Skeleton = GLBSkinSkeleton(Arena, &Glb, JsonAt(Skins, SkinIndex));
-        Assert(Skeleton->Name);
+        RequireAsset(Skeleton->Name);
 
         asset_source SkeletonAsset = {};
         SkeletonAsset.Type                = Asset_Skeleton;
@@ -295,10 +300,10 @@ internal void LoadGLB(enga_asset_table *Table, memory_arena *Arena, const char *
         json_token *Mesh = JsonAt(Meshes, MeshIndex);
 
         char *Name = JsonCString(JsonGet(Mesh, "name"));
-        Assert(Name);
+        RequireAsset(Name);
 
         glb_geometry Geometry = GLBMeshGeometry(Arena, &Glb, Mesh);
-        Assert(Geometry.Blob);
+        RequireAsset(Geometry.Blob);
 
         asset_source MeshAsset = {};
         MeshAsset.Type             = Asset_Mesh;
@@ -316,7 +321,7 @@ internal void LoadGLB(enga_asset_table *Table, memory_arena *Arena, const char *
         json_token *Animation = JsonAt(Animations, AnimationIndex);
 
         char *Name = JsonCString(JsonGet(Animation, "name"));
-        Assert(Name);
+        RequireAsset(Name);
 
         bool32 Added = false;
         for (uint32 SkinIndex = 0; SkinIndex < SkeletonCount; ++SkinIndex)
@@ -349,7 +354,7 @@ internal void LoadGLB(enga_asset_table *Table, memory_arena *Arena, const char *
     }
 }
 
-internal void CreateENGA(enga_asset_table *Table, const char *Path)
+internal file_data CreateENGA(enga_asset_table *Table)
 {
     asset_file_header Header = {};
     Header.Magic            = ENGA_MAGIC;
@@ -364,47 +369,43 @@ internal void CreateENGA(enga_asset_table *Table, const char *Path)
         DataOffset += Table->Entries[i].Size;
     }
 
-    HANDLE File = CreateFileA(Path, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
-    Assert(File != INVALID_HANDLE_VALUE);
-
-    DWORD Written = 0;
-
-    BOOL Ok = WriteFile(File, &Header, (DWORD)sizeof(Header), &Written, 0);
-    Assert(Ok);
-
-    Ok = WriteFile(File, Table->Entries, (DWORD)(Table->Count * sizeof(asset_descriptor)), &Written, 0);
-    Assert(Ok);
+    RequireAsset(DataOffset <= UINT32_MAX);
+    uint8 *Bytes = (uint8 *)VirtualAlloc(0, (size_t)DataOffset, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    RequireAsset(Bytes);
+    memcpy(Bytes, &Header, sizeof(Header));
+    memcpy(Bytes + Header.AssetTableOffset, Table->Entries, Table->Count * sizeof(asset_descriptor));
 
     for (uint32 i = 0; i < Table->Count; ++i)
     {
-        Ok = WriteFile(File, Table->Data[i], (DWORD)Table->Entries[i].Size, &Written, 0);
-        Assert(Ok);
+        memcpy(Bytes + Table->Entries[i].Offset, Table->Data[i], (size_t)Table->Entries[i].Size);
     }
 
-    CloseHandle(File);
+    return { Bytes, (uint32)DataOffset };
 }
 
-int main(int ArgCount, char **Args)
+internal file_data BuildAssetPack()
 {
-    const char *OutPath = (ArgCount > 1) ? Args[1] : ENGA_PACK_PATH;
+    try
+    {
+        uint32 ArenaSize = (uint32)Megabytes(64);
+        asset_file_buffer Scratch = { { VirtualAlloc(0, ArenaSize, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE), ArenaSize } };
+        RequireAsset(Scratch.File.Data);
 
-    uint32 ArenaSize = (uint32)Megabytes(64);
-    void  *ArenaMemory = VirtualAlloc(0, ArenaSize, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-    Assert(ArenaMemory);
+        memory_arena Arena;
+        InitializeArena(&Arena, ArenaSize, Scratch.File.Data);
+        enga_asset_table Table = {};
 
-    memory_arena Arena;
-    InitializeArena(&Arena, ArenaSize, ArenaMemory);
-
-    enga_asset_table Table = {};
-
-    LoadGLB(&Table, &Arena, "..\\assets\\models\\TestShapes\\TestShapes.glb");
-    LoadGLB(&Table, &Arena, "..\\assets\\models\\Gizmo\\Gizmo.glb");
-    LoadGLB(&Table, &Arena, "..\\assets\\models\\TestShapes\\RiggedColumn.glb");
-    LoadGLB(&Table, &Arena, "..\\assets\\models\\TestShapes\\TestMale.glb");
-    if (!LoadImages(&Table, &Arena, "..\\assets\\images")) return 1;
-    CreateENGA(&Table, OutPath);
-
-    DebugLog("AssetBuilder: '%s' written (%u assets)\n", OutPath, Table.Count);
-
-    return 0;
+        LoadGLB(&Table, &Arena, ENGA_ASSET_DIR "\\models\\TestShapes\\TestShapes.glb");
+        LoadGLB(&Table, &Arena, ENGA_ASSET_DIR "\\models\\Gizmo\\Gizmo.glb");
+        LoadGLB(&Table, &Arena, ENGA_ASSET_DIR "\\models\\TestShapes\\RiggedColumn.glb");
+        LoadGLB(&Table, &Arena, ENGA_ASSET_DIR "\\models\\TestShapes\\TestMale.glb");
+        RequireAsset(LoadImages(&Table, &Arena, ENGA_ASSET_DIR "\\images"));
+        DebugLog("AssetBuilder: packed %u assets\n", Table.Count);
+        return CreateENGA(&Table);
+    }
+    catch (const char *Error)
+    {
+        fprintf(stderr, "AssetBuilder: build failed (%s)\n", Error);
+        return {};
+    }
 }

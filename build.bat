@@ -148,7 +148,9 @@ set CommonCompilerFlags=-MTd^
  -D_UNICODE^
  -FC^
  -Z7^
- -I..\shared^
+ -I..\engine\source\Core^
+ -I..\engine\source\Assets^
+ -I..\AssetBuilder^
  -I..\engine\source^
  -I..\engine\source\Game\src\Assets^
  -I..\engine\source\Game\src^
@@ -170,10 +172,8 @@ if not "%BUILD_ASSETS%"=="1" goto :game
 
 :assets
 echo [assets] Building AssetBuilder and packing assets...
-if not exist "%BuildRoot%EngaAsset\" mkdir "%BuildRoot%EngaAsset"
-if not exist "%BuildRoot%EngaAsset\" goto :failed
 cl %CommonCompilerFlags%^
- ..\tools\AssetBuilder\AssetBuilder.cpp^
+ ..\AssetBuilder\Main.cpp^
  -FeAssetBuilder.exe^
  /link %CommonLinkerFlags%
 if errorlevel 1 goto :failed

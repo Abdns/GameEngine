@@ -2,7 +2,7 @@
 #define TGA_H
 
 #include "Types.h"
-#include "Memory.h"
+#include "../ImportChecks.h"
 
 struct loaded_bitmap
 {
@@ -15,7 +15,7 @@ internal loaded_bitmap ParseTGA(memory_arena *Arena, void *FileData, uint32 File
 {
     loaded_bitmap Result = {};
 
-    Assert(FileData && FileSize >= 18);
+    RequireAsset(FileData && FileSize >= 18);
 
     uint8 *Bytes = (uint8 *)FileData;
 
@@ -32,8 +32,8 @@ internal loaded_bitmap ParseTGA(memory_arena *Arena, void *FileData, uint32 File
     bool32 IsUncompressed = (ImageType == 2);
     bool32 IsRLE          = (ImageType == 10);
 
-    Assert((IsUncompressed || IsRLE) && (PixelDepth == 24 || PixelDepth == 32));
-    Assert(Width && Height);
+    RequireAsset((IsUncompressed || IsRLE) && (PixelDepth == 24 || PixelDepth == 32));
+    RequireAsset(Width && Height);
 
     uint32 ColorMapBytes = 0;
     if (ColorMapType == 1)
@@ -42,12 +42,12 @@ internal loaded_bitmap ParseTGA(memory_arena *Arena, void *FileData, uint32 File
     }
 
     uint32 Offset = 18u + IdLength + ColorMapBytes;
-    Assert(Offset <= FileSize);
+    RequireAsset(Offset <= FileSize);
 
     uint32 PixelCount    = Width * Height;
     uint32 BytesPerPixel = (uint32)PixelDepth / 8u;
 
-    uint32 *Out      = PushArray(Arena, PixelCount, uint32);
+    uint32 *Out      = PushAssetArray<uint32>(Arena, PixelCount);
     uint8  *OutBytes = (uint8 *)Out;
 
     uint8 *Src = Bytes + Offset;
@@ -55,7 +55,7 @@ internal loaded_bitmap ParseTGA(memory_arena *Arena, void *FileData, uint32 File
 
     if (IsUncompressed)
     {
-        Assert(Src + (memory_size)PixelCount * BytesPerPixel <= End);
+        RequireAsset(Src + (memory_size)PixelCount * BytesPerPixel <= End);
 
         for (uint32 i = 0; i < PixelCount; ++i)
         {
@@ -72,7 +72,7 @@ internal loaded_bitmap ParseTGA(memory_arena *Arena, void *FileData, uint32 File
         uint32 i = 0;
         while (i < PixelCount)
         {
-            Assert(Src < End);
+            RequireAsset(Src < End);
 
             uint8  Packet    = *Src++;
             uint32 Count     = (uint32)(Packet & 0x7F) + 1;
@@ -85,7 +85,7 @@ internal loaded_bitmap ParseTGA(memory_arena *Arena, void *FileData, uint32 File
 
             if (RunLength)
             {
-                Assert(Src + BytesPerPixel <= End);
+                RequireAsset(Src + BytesPerPixel <= End);
 
                 uint8 B = Src[0];
                 uint8 G = Src[1];
@@ -104,7 +104,7 @@ internal loaded_bitmap ParseTGA(memory_arena *Arena, void *FileData, uint32 File
             }
             else
             {
-                Assert(Src + (memory_size)Count * BytesPerPixel <= End);
+                RequireAsset(Src + (memory_size)Count * BytesPerPixel <= End);
 
                 for (uint32 c = 0; c < Count; ++c, ++i)
                 {
