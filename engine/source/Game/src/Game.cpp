@@ -204,6 +204,8 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
     BuildTestScene(GameState, SpawnContext);
     BuildHero(GameState, SpawnContext);
     PushMaterialsToRender(GameState->Materials, RenderCommands);
+
+    LoadEntity(Memory, 1);
 }
 
 extern "C" __declspec(dllexport)

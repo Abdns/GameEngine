@@ -23,7 +23,77 @@ struct reader
 
 int32 SaveMaxCoordMm = 1000000000;
 
-internal bool32 ReadCoord(reader& Reader, int32& Out)
+internal bool32 IsSpace(char C)
+{
+    return C == ' ' || C == '\t' || C == '\r' || C == '\n';
+}
+
+internal bool32 IsPunctuation(char C)
+{
+    return C == '{' || C == '}' || C == '(' || C == ')' || C == ',';
+}
+
+internal bool32 TokenError(reader* Reader, token Token, const char* Message)
+{
+    Reader->ErrorOffset = Token.Offset;
+    Reader->Error = Message;
+
+    return false;
+}
+
+internal bool32 TokenEquals(token Token, const char* Word)
+{
+    for (uint32 Index = 0; Index < Token.Length; ++Index)
+    {
+        if (!Word[Index] || Token.Text[Index] != Word[Index])
+        {
+            return false;
+        }
+    }
+
+    return Word[Token.Length] == 0;
+}
+
+internal token GetToken(reader* Reader)
+{
+    while (Reader->At < Reader->Size && IsSpace(Reader->Data[Reader->At]))
+    {
+        ++Reader->At;
+    }
+
+    const uint32 StartToken = Reader->At;
+    if (StartToken == Reader->Size)
+    {
+        return token{ End, 0, 0, StartToken };
+    }
+
+    const char FirstSimbol = Reader->Data[StartToken];
+    ++Reader->At;
+    if (IsPunctuation(FirstSimbol))
+    {
+        return token{ FirstSimbol, Reader->Data + StartToken, 1, StartToken };
+    }
+
+    while (Reader->At < Reader->Size && !IsSpace(Reader->Data[Reader->At]) && !IsPunctuation(Reader->Data[Reader->At]))
+    {
+        ++Reader->At;
+    }
+
+    return token{ Atom, Reader->Data + StartToken, Reader->At - StartToken, StartToken };
+}
+
+internal bool32 RequireToken(reader* Reader, int32 Kind, const char* Message = 0, const char* Word = 0)
+{
+    const token Token = GetToken(Reader);
+    if (Token.Kind != Kind || (Word && !TokenEquals(Token, Word)))
+    {
+        return TokenError(Reader, Token, Message);
+    }
+
+    return true;
+}
+
+internal bool32 ReadCoord(reader* Reader, int32* Out)
 {
     token Token = GetToken(Reader);
 
@@ -53,79 +123,16 @@ internal bool32 ReadCoord(reader& Reader, int32& Out)
     }
 }
 
-internal bool32 IsSpace(char C)
+internal void ParseEntity()
 {
-    return C == ' ' || C == '\t' || C == '\r' || C == '\n';
+
 }
 
-internal bool32 IsPunctuation(char C)
+internal void Parse(file_data File)
 {
-    return C == '{' || C == '}' || C == '(' || C == ')' || C == ',';
-}
+    const char* Text = (const char*)File.Data;
 
-internal bool32 TokenError(reader& Reader, token Token, const char* Message)
-{
-    Reader.ErrorOffset = Token.Offset;
-    Reader.Error = Message;
+    reader Reader = { Text, File.Size, 0, 0, 0 };
 
-    return false;
-}
-
-internal bool32 TokenEquals(token Token, const char* Word)
-{
-    for (uint32 Index = 0; Index < Token.Length; ++Index)
-    {
-        if (!Word[Index] || Token.Text[Index] != Word[Index])
-        {
-            return false;
-        }
-    }
-
-    return Word[Token.Length] == 0;
-}
-
-internal bool32 RequireToken(reader& Reader, int32 Kind, char* Message, char* Word = 0)
-{
-    const token Token = GetToken(Reader);
-    if (Token.Kind != Kind || (Word && !TokenEquals(Token, Word)))
-    {
-        return TokenError(Reader, Token, Message);
-    }
-
-    return true;
-}
-
-internal token GetToken(reader& Reader)
-{
-    while (Reader.At < Reader.Size && IsSpace(Reader.Data[Reader.At]))
-    {
-        ++Reader.At;
-    }
-
-    const uint32 StartToken = Reader.At;
-    if (StartToken == Reader.Size)
-    {
-        return token{ End, 0, 0, StartToken };
-    }
-
-    const char FirstSimbol = Reader.Data[StartToken];
-    ++Reader.At;
-    if (IsPunctuation(FirstSimbol))
-    {
-        return token{ FirstSimbol, Reader.Data + StartToken, 1, StartToken };
-    }
-
-    while (Reader.At < Reader.Size && !IsSpace(Reader.Data[Reader.At]) && !IsPunctuation(Reader.Data[Reader.At]))
-    {
-        ++Reader.At;
-    }
-
-    return token{ Atom, Reader.Data + StartToken, Reader.At - StartToken, StartToken };
-}
-
-
-internal void Parse()
-{
-    char Input[] = "save 1 {";
-    reader Reader = { Input, sizeof(Input) - 1, 0, 0, 0 };
+    bool32 isEntity = RequireToken(&Reader, Atom, "expected Entity", "Entity");
 }
