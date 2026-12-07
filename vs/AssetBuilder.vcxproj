@@ -23,7 +23,7 @@
     <NMakeCleanCommandLine>if exist "$(ProjectDir)..\build" rd /s /q "$(ProjectDir)..\build"</NMakeCleanCommandLine>
     <NMakeOutput>$(ProjectDir)..\build\AssetBuilder.exe</NMakeOutput>
     <NMakePreprocessorDefinitions>ENGINE_INTERNAL=1;ENGINE_SLOW=1;ENGINE_WIN32=1;UNICODE;_UNICODE;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <NMakeIncludeSearchPath>$(ProjectDir)..\AssetBuilder;$(ProjectDir)..\engine\source\Core;$(ProjectDir)..\engine\source\Assets;$(ProjectDir)..\engine\source\PlatformApi;$(ProjectDir)..\engine\source\Platform\win32\src;$(VC_IncludePath);$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\um;$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\shared;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
+    <NMakeIncludeSearchPath>$(ProjectDir)..\AssetBuilder;$(ProjectDir)..\engine\source\Core;$(ProjectDir)..\engine\source\Assets;$(ProjectDir)..\engine\source\Platform\PlatformApi;$(ProjectDir)..\engine\source\Platform\win32\src;$(VC_IncludePath);$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\um;$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\shared;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
     <LocalDebuggerCommand>$(ProjectDir)..\build\AssetBuilder.exe</LocalDebuggerCommand>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)..\build</LocalDebuggerWorkingDirectory>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
@@ -56,8 +56,8 @@
     <ClInclude Include="..\engine\source\Core\Memory.h" />
     <ClInclude Include="..\engine\source\Core\Strings.h" />
     <ClInclude Include="..\engine\source\Core\Types.h" />
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\ImageFormat.h" />
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32FileIO.cpp" />
-    <ClInclude Include="..\engine\source\PlatformApi\ImageFormat.h" />
     <None Include="..\Sync-Projects.bat" />
     <None Include="..\vs\Build.ps1" />
     <None Include="..\vs\New-BuildToolsSettings.ps1" />

@@ -1,4 +1,4 @@
-#define SAVE_FILES_PATH "C:\\Users\\Artem\\Desktop\\Engine\\saves\\"
+#define SAVE_FILES_PATH "..\\saves\\"
 
 internal bool32 SaveGame(game_memory* Memory, const char* Filename, void* Buffer, uint32 BufferSize)
 {
@@ -11,6 +11,11 @@ internal bool32 SaveGame(game_memory* Memory, const char* Filename, void* Buffer
     return Written;
 }
 
+internal bool32 SaveEntity(game_memory* Memory, const char* Filename, void* Buffer, uint32 BufferSize)
+{
+    return 1;
+}
+
 internal bool32 LoadGame(game_memory* Memory)
 {
     file_data File = Memory->PlatformReadEntireFile(SAVE_FILES_PATH);
@@ -19,7 +24,7 @@ internal bool32 LoadGame(game_memory* Memory)
         return false; 
     }
 
-    Parse(File);
+    Read(File);
 
 
     Memory->PlatformFreeFileMemory(File.Data);
@@ -44,6 +49,6 @@ internal void LoadEntity(game_memory* Memory, uint32 id)
         return;
     }
 
-    Parse(File);
+    Read(File);
     Memory->PlatformFreeFileMemory(File.Data);
 }

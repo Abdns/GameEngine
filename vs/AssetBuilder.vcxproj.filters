@@ -13,9 +13,9 @@
     <Filter Include="engine\source\Assets" />
     <Filter Include="engine\source\Core" />
     <Filter Include="engine\source\Platform" />
+    <Filter Include="engine\source\Platform\PlatformApi" />
     <Filter Include="engine\source\Platform\win32" />
     <Filter Include="engine\source\Platform\win32\src" />
-    <Filter Include="engine\source\PlatformApi" />
     <Filter Include="vs" />
   </ItemGroup>
   <ItemGroup>
@@ -93,11 +93,11 @@
     <ClInclude Include="..\engine\source\Core\Types.h">
       <Filter>engine\source\Core</Filter>
     </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\ImageFormat.h">
+      <Filter>engine\source\Platform\PlatformApi</Filter>
+    </ClInclude>
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32FileIO.cpp">
       <Filter>engine\source\Platform\win32\src</Filter>
-    </ClInclude>
-    <ClInclude Include="..\engine\source\PlatformApi\ImageFormat.h">
-      <Filter>engine\source\PlatformApi</Filter>
     </ClInclude>
     <None Include="..\Sync-Projects.bat" />
     <None Include="..\vs\Build.ps1">

@@ -27,8 +27,14 @@ foreach ($projectName in @('Engine', 'AssetBuilder')) {
         Get-ChildItem -LiteralPath (Join-Path $projectRoot $_) -File -Recurse |
             Where-Object { $_.FullName -notmatch '[\\/]\.vs[\\/]' -and ($projectName -eq 'AssetBuilder' -or $_.Extension -in @('.cpp', '.c', '.h', '.hpp', '.inl', '.hlsl')) }
     })
+    if ($projectName -eq 'Engine') {
+        $savesPath = Join-Path $projectRoot 'saves'
+        if (Test-Path -LiteralPath $savesPath -PathType Container) {
+            $files += @(Get-ChildItem -LiteralPath $savesPath -File -Recurse)
+        }
+    }
     if ($projectName -eq 'AssetBuilder') {
-        $files += Get-Item -LiteralPath (Join-Path $projectRoot 'engine\source\PlatformApi\ImageFormat.h'), (Join-Path $projectRoot 'engine\source\Platform\win32\src\Win32FileIO.cpp')
+        $files += Get-Item -LiteralPath (Join-Path $projectRoot 'engine\source\Platform\PlatformApi\ImageFormat.h'), (Join-Path $projectRoot 'engine\source\Platform\win32\src\Win32FileIO.cpp')
     }
     $files += @(Get-ChildItem -LiteralPath $projectRoot -File -Filter '*.bat')
     $files += Get-Item -LiteralPath (Join-Path $projectRoot '.vserunonsave')
@@ -37,7 +43,7 @@ foreach ($projectName in @('Engine', 'AssetBuilder')) {
     $entries = @($files | Sort-Object FullName -Unique | ForEach-Object {
         $relative = $_.FullName.Substring($projectRoot.Length + 1)
         $isUnit = if ($projectName -eq 'Engine') { $relative -in @('engine\source\Game\src\Game.cpp', 'engine\source\Platform\win32\Program.cpp') } else { $relative -eq 'AssetBuilder\Main.cpp' }
-        $kind = if ($isUnit) { 'ClCompile' } elseif ($_.Extension -in @('.cpp', '.c', '.h', '.hpp', '.inl')) { 'ClInclude' } else { 'None' }
+        $kind = if ($isUnit) { 'ClCompile' } elseif ($relative -notlike 'saves\*' -and $_.Extension -in @('.cpp', '.c', '.h', '.hpp', '.inl')) { 'ClInclude' } else { 'None' }
         [PSCustomObject]@{ Include = '..\' + $relative; Filter = [IO.Path]::GetDirectoryName($relative); Kind = $kind }
     })
     # Included .cpp files belong to the unity translation unit, not separate compiles.

@@ -21,6 +21,13 @@ struct reader
     const char* Error;
 };
 
+struct writer
+{
+    char* Data;
+    uint32 Capacity;
+    uint32 At;
+};
+
 int32 SaveMaxCoordMm = 1000000000;
 
 internal bool32 IsSpace(char C)
@@ -82,7 +89,7 @@ internal token GetToken(reader* Reader)
     return token{ Atom, Reader->Data + StartToken, Reader->At - StartToken, StartToken };
 }
 
-internal bool32 RequireToken(reader* Reader, int32 Kind, const char* Message = 0, const char* Word = 0)
+internal bool32 RequireToken(reader* Reader, int32 Kind, char* Message = 0, char* Word = 0)
 {
     const token Token = GetToken(Reader);
     if (Token.Kind != Kind || (Word && !TokenEquals(Token, Word)))
@@ -93,19 +100,69 @@ internal bool32 RequireToken(reader* Reader, int32 Kind, const char* Message = 0
     return true;
 }
 
-internal bool32 ReadCoord(reader* Reader, int32* Out)
+internal bool32 WriteBytes(writer* Writer, char* Text, uint32 Count)
+{
+    if (Count > Writer->Capacity - Writer->At)
+    {
+        return false;
+    }
+
+    for (uint32 Index = 0; Index < Count; ++Index)
+    {
+        Writer->Data[Writer->At + Index] = Text[Index];
+    }
+
+    Writer->At += Count;
+
+    return true;
+}
+
+internal bool32 WriteWord(writer* Writer, char* Word)
+{
+    uint32 Length = 0;
+    while (Word[Length] != '\0')
+    {
+        ++Length;
+    }
+
+    return (Writer->At == 0 || WriteBytes(Writer, "\n", 1) != 0) &&
+        WriteBytes(Writer, Word, Length) != 0 &&
+        WriteBytes(Writer, " ", 1) != 0;
+}
+
+internal bool32 WritePunct(writer* Writer, char Punctual)
+{
+    return WriteBytes(Writer, &Punctual, 1);
+}
+
+internal bool32 ReadPunct(reader* Reader, char Punctual)
+{
+    return RequireToken(Reader, Punctual, "unexpected punctuation");
+}
+
+internal bool32 ReadWord(reader* Reader, char* Word)
+{
+    return RequireToken(Reader, Atom, "unexpected word", Word);
+}
+
+internal bool32 ReadValueInt(reader* Reader, int32* Out)
 {
     token Token = GetToken(Reader);
 
-    if (Token.Kind != Atom)
+    if (Token.Kind != Atom || Token.Length == 0)
     {
-        return TokenError(Reader, Token, "expected a coordinate");
+        return TokenError(Reader, Token, "expected integer");
     }
 
     bool32 Negative = Token.Text[0] == '-';
     uint32 Index = Negative ? 1 : 0;
+    if (Index == Token.Length)
+    {
+        return TokenError(Reader, Token, "expected digit");
+    }
 
-    int32 Magnitude = 0;
+    uint32 Limit = Negative ? 2147483648u : 2147483647u;
+    uint32 Number = 0;
     for (; Index < Token.Length; ++Index)
     {
         char C = Token.Text[Index];
@@ -114,25 +171,100 @@ internal bool32 ReadCoord(reader* Reader, int32* Out)
             return TokenError(Reader, Token, "expected digit");
         }
 
-        const int32 Digit = C - '0';
-        if (Magnitude > (SaveMaxCoordMm - Digit) / 10)
+        uint32 Digit = (uint32)(C - '0');
+        if (Number > (Limit - Digit) / 10)
         {
-            return TokenError(Reader, Token, "coordinate out of range");
+            return TokenError(Reader, Token, "integer out of range");
         }
-        Magnitude = 10 * Magnitude + Digit;
+
+        Number = Number * 10 + Digit;
     }
+
+    int64 Signed = Negative ? -(int64)Number : (int64)Number;
+    *Out = (int32)Signed;
+
+    return true;
 }
 
-internal void ParseEntity()
+internal bool32 ReadValueReal(reader* Reader, real32* Out)
 {
+    token Token = GetToken(Reader);
+    if (Token.Kind != Atom || Token.Length == 0)
+    {
+        return TokenError(Reader, Token, "expected decimal number");
+    }
 
+    bool32 Negative = Token.Text[0] == '-';
+    uint32 Index = Negative ? 1 : 0;
+    bool32 HasPoint = false;
+    bool32 HasDigit = false;
+
+    const real64 MaxFloat = 3.4028234663852886e38;
+    real64 Number = 0.0;
+    real64 Place = 0.1;
+
+    for (; Index < Token.Length; ++Index)
+    {
+        char C = Token.Text[Index];
+        if (C == '.' && !HasPoint)
+        {
+            HasPoint = true;
+            continue;
+        }
+
+        if (C < '0' || C > '9')
+        {
+            return TokenError(Reader, Token, "invalid decimal number");
+        }
+
+        HasDigit = true;
+        int32 Digit = C - '0';
+        if (HasPoint)
+        {
+            Number += Digit * Place;
+            Place *= 0.1;
+        }
+        else
+        {
+            Number = Number * 10.0 + Digit;
+        }
+
+        if (Number > MaxFloat)
+        {
+            return TokenError(Reader, Token, "float out of range");
+        }
+    }
+
+    if (!HasDigit)
+    {
+        return TokenError(Reader, Token, "expected digit");
+    }
+
+    *Out = (real32)(Negative ? -Number : Number);
+
+    return true;
 }
 
-internal void Parse(file_data File)
+
+
+internal void Read(file_data File)
 {
-    const char* Text = (const char*)File.Data;
+    char* Text = (char*)File.Data;
 
     reader Reader = { Text, File.Size, 0, 0, 0 };
 
-    bool32 isEntity = RequireToken(&Reader, Atom, "expected Entity", "Entity");
+    bool32 isEntity = ReadWord(&Reader, "Entity");
+
+    if (isEntity == 1)
+    {
+        int32 id; 
+        ReadValueInt(&Reader, &id);
+        ReadWord(&Reader, "Position");
+        ReadPunct(&Reader, 'c');
+        int32 x;
+        ReadValueInt(&Reader, &x);
+        ReadPunct(&Reader, ',');
+    }
+
+
 }

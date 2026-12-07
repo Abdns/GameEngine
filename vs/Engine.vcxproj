@@ -23,7 +23,7 @@
     <NMakeCleanCommandLine>if exist "$(ProjectDir)..\build" rd /s /q "$(ProjectDir)..\build"</NMakeCleanCommandLine>
     <NMakeOutput>$(ProjectDir)..\build\Engine.exe</NMakeOutput>
     <NMakePreprocessorDefinitions>ENGINE_INTERNAL=1;ENGINE_SLOW=1;ENGINE_WIN32=1;VK_USE_PLATFORM_WIN32_KHR;UNICODE;_UNICODE;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <NMakeIncludeSearchPath>$(ProjectDir)..\engine\source;$(ProjectDir)..\engine\source\Core;$(ProjectDir)..\engine\source\Assets;$(ProjectDir)..\AssetBuilder;$(ProjectDir)..\engine\source\Game\src;$(ProjectDir)..\engine\source\PlatformApi;$(ProjectDir)..\engine\source\Game\src\Assets;$(ProjectDir)..\engine\source\Platform\win32\include;$(ProjectDir)..\engine\source\Platform\win32\src;$(ProjectDir)..\engine\source\Graphics\Vulkan;$(ProjectDir)..\engine\source\Game\src\Editor;$(ProjectDir)..\engine\source\Game\src\UI;$(VULKAN_SDK)\Include;$(VC_IncludePath);$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\um;$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\shared;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
+    <NMakeIncludeSearchPath>$(ProjectDir)..\engine\source;$(ProjectDir)..\engine\source\Core;$(ProjectDir)..\engine\source\Assets;$(ProjectDir)..\AssetBuilder;$(ProjectDir)..\engine\source\Game\src;$(ProjectDir)..\engine\source\Platform\PlatformApi;$(ProjectDir)..\engine\source\Game\src\Assets;$(ProjectDir)..\engine\source\Platform\win32\include;$(ProjectDir)..\engine\source\Platform\win32\src;$(ProjectDir)..\engine\source\Graphics\Vulkan;$(ProjectDir)..\engine\source\Game\src\Editor;$(ProjectDir)..\engine\source\Game\src\UI;$(VULKAN_SDK)\Include;$(VC_IncludePath);$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\um;$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\shared;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
     <LocalDebuggerCommand>$(ProjectDir)..\build\Engine.exe</LocalDebuggerCommand>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)..\build</LocalDebuggerWorkingDirectory>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
@@ -87,6 +87,10 @@
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanRender.h" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanRenderer.cpp" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanResources.cpp" />
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\ImageFormat.h" />
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\PlatformAPI.h" />
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\RenderCommands.h" />
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\RenderDescription.h" />
     <ClCompile Include="..\engine\source\Platform\win32\Program.cpp" />
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32FileIO.cpp" />
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32GameCode.cpp" />
@@ -97,10 +101,7 @@
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32Sound.cpp" />
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32Timer.cpp" />
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32Window.cpp" />
-    <ClInclude Include="..\engine\source\PlatformApi\ImageFormat.h" />
-    <ClInclude Include="..\engine\source\PlatformApi\PlatformAPI.h" />
-    <ClInclude Include="..\engine\source\PlatformApi\RenderCommands.h" />
-    <ClInclude Include="..\engine\source\PlatformApi\RenderDescription.h" />
+    <None Include="..\saves\1.txt" />
     <None Include="..\Sync-Projects.bat" />
     <None Include="..\vs\Build.ps1" />
     <None Include="..\vs\New-BuildToolsSettings.ps1" />

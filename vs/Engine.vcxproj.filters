@@ -20,9 +20,10 @@
     <Filter Include="engine\source\Graphics\Vulkan\shaders\interop" />
     <Filter Include="engine\source\Graphics\Vulkan\shaders\UI" />
     <Filter Include="engine\source\Platform" />
+    <Filter Include="engine\source\Platform\PlatformApi" />
     <Filter Include="engine\source\Platform\win32" />
     <Filter Include="engine\source\Platform\win32\src" />
-    <Filter Include="engine\source\PlatformApi" />
+    <Filter Include="saves" />
     <Filter Include="vs" />
   </ItemGroup>
   <ItemGroup>
@@ -193,6 +194,18 @@
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanResources.cpp">
       <Filter>engine\source\Graphics\Vulkan</Filter>
     </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\ImageFormat.h">
+      <Filter>engine\source\Platform\PlatformApi</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\PlatformAPI.h">
+      <Filter>engine\source\Platform\PlatformApi</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\RenderCommands.h">
+      <Filter>engine\source\Platform\PlatformApi</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Platform\PlatformApi\RenderDescription.h">
+      <Filter>engine\source\Platform\PlatformApi</Filter>
+    </ClInclude>
     <ClCompile Include="..\engine\source\Platform\win32\Program.cpp">
       <Filter>engine\source\Platform\win32</Filter>
     </ClCompile>
@@ -223,18 +236,9 @@
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32Window.cpp">
       <Filter>engine\source\Platform\win32\src</Filter>
     </ClInclude>
-    <ClInclude Include="..\engine\source\PlatformApi\ImageFormat.h">
-      <Filter>engine\source\PlatformApi</Filter>
-    </ClInclude>
-    <ClInclude Include="..\engine\source\PlatformApi\PlatformAPI.h">
-      <Filter>engine\source\PlatformApi</Filter>
-    </ClInclude>
-    <ClInclude Include="..\engine\source\PlatformApi\RenderCommands.h">
-      <Filter>engine\source\PlatformApi</Filter>
-    </ClInclude>
-    <ClInclude Include="..\engine\source\PlatformApi\RenderDescription.h">
-      <Filter>engine\source\PlatformApi</Filter>
-    </ClInclude>
+    <None Include="..\saves\1.txt">
+      <Filter>saves</Filter>
+    </None>
     <None Include="..\Sync-Projects.bat" />
     <None Include="..\vs\Build.ps1">
       <Filter>vs</Filter>
