@@ -5,20 +5,32 @@
 #include "RenderDescription.h"
 #define ENTITY_STORAGE_NONE 0
 
+#define ENTITY_TYPES(X) \
+    X(Null)             \
+    X(Floor)            \
+    X(Prop)             \
+    X(Player)
+
+#define ENTITY_TYPE_ENUM(Name) Entity_##Name,
 enum entity_type
 {
-    Entity_Null = 0,
-    Entity_Floor,
-    Entity_Prop,
-    Entity_Player,
+    ENTITY_TYPES(ENTITY_TYPE_ENUM)
 };
+#undef ENTITY_TYPE_ENUM
+
+#define ENTITY_TYPE_NAME(Name) #Name,
+global_variable const char* EntityTypeNames[] =
+{
+    ENTITY_TYPES(ENTITY_TYPE_NAME)
+};
+#undef ENTITY_TYPE_NAME
 
 enum entity_flag
 {
     EntityFlag_Visible   = 0x1,
 };
 
-struct sim_entity
+struct entity
 {
     uint32      BaseStorageIndex;
 
@@ -35,13 +47,13 @@ struct sim_entity
 
 };
 
-union sim_entity_reference
+union entity_reference
 {
-    sim_entity *Ptr;
+    entity *Ptr;
     uint32      Index;
 };
 
-internal Matrix4 SimEntityRenderTransform(sim_entity *Entity)
+internal Matrix4 EntityRenderTransform(entity *Entity)
 {
     return Mat4FromTransform(Entity->Pose);
 }

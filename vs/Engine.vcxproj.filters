@@ -104,6 +104,9 @@
     <ClInclude Include="..\engine\source\Game\src\Editor\Picking.cpp">
       <Filter>engine\source\Game\src\Editor</Filter>
     </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Entity.cpp">
+      <Filter>engine\source\Game\src</Filter>
+    </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\EntityStorage.cpp">
       <Filter>engine\source\Game\src</Filter>
     </ClInclude>
@@ -121,9 +124,6 @@
     </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\SaveLoad\SaveLoad.cpp">
       <Filter>engine\source\Game\src\SaveLoad</Filter>
-    </ClInclude>
-    <ClInclude Include="..\engine\source\Game\src\SimEntity.cpp">
-      <Filter>engine\source\Game\src</Filter>
     </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\SimRegion.cpp">
       <Filter>engine\source\Game\src</Filter>

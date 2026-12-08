@@ -10,7 +10,7 @@
 
 struct sim_entity_slot
 {
-    sim_entity *Ptr;
+    entity *Ptr;
     uint32      StorageIndex;
 };
 
@@ -24,7 +24,7 @@ struct sim_region
 
     uint32      MaxEntityCount;
     uint32      EntityCount;
-    sim_entity *Entities;
+    entity *Entities;
 
     sim_entity_slot HashSlots[SIM_HASH_SLOT_COUNT];
 };
@@ -48,7 +48,7 @@ internal sim_entity_slot *GetSlotFromStorageIndex(sim_region *Region, uint32 Sto
     return 0;
 }
 
-internal sim_entity *GetEntityByStorageIndex(sim_region *Region, uint32 StorageIndex)
+internal entity *GetEntityByStorageIndex(sim_region *Region, uint32 StorageIndex)
 {
     if (StorageIndex == ENTITY_STORAGE_NONE)
     {
@@ -65,7 +65,7 @@ internal Vector3 GetSimSpacePosition(sim_region *Region, base_entity *Stored)
     return WorldSubtract(Region->World, &Stored->Position, &Region->Origin);
 }
 
-internal sim_entity *AddEntityRaw(sim_region *Region, uint32 StorageIndex, base_entity *Source)
+internal entity *AddEntityRaw(sim_region *Region, uint32 StorageIndex, base_entity *Source)
 {
     Assert(StorageIndex != ENTITY_STORAGE_NONE);
 
@@ -86,7 +86,7 @@ internal sim_entity *AddEntityRaw(sim_region *Region, uint32 StorageIndex, base_
         return 0;
     }
 
-    sim_entity *Entity = &Region->Entities[Region->EntityCount++];
+    entity *Entity = &Region->Entities[Region->EntityCount++];
 
     Slot->StorageIndex = StorageIndex;
     Slot->Ptr          = Entity;
@@ -105,9 +105,9 @@ internal sim_entity *AddEntityRaw(sim_region *Region, uint32 StorageIndex, base_
     return Entity;
 }
 
-internal sim_entity *AddEntityToRegion(sim_region *Region, uint32 StorageIndex, base_entity *Source, Vector3 SimSpaceP)
+internal entity *AddEntityToRegion(sim_region *Region, uint32 StorageIndex, base_entity *Source, Vector3 SimSpaceP)
 {
-    sim_entity *Entity = AddEntityRaw(Region, StorageIndex, Source);
+    entity *Entity = AddEntityRaw(Region, StorageIndex, Source);
 
     if (Entity)
     {
@@ -117,7 +117,7 @@ internal sim_entity *AddEntityToRegion(sim_region *Region, uint32 StorageIndex, 
     return Entity;
 }
 
-internal void LoadEntityReference(sim_region *Region, sim_entity_reference *Reference)
+internal void LoadEntityReference(sim_region *Region, entity_reference *Reference)
 {
     if (Reference->Index == ENTITY_STORAGE_NONE)
     {
@@ -126,7 +126,7 @@ internal void LoadEntityReference(sim_region *Region, sim_entity_reference *Refe
     }
 
     uint32      StorageIndex = Reference->Index;
-    sim_entity *Entity       = GetEntityByStorageIndex(Region, StorageIndex);
+    entity *Entity       = GetEntityByStorageIndex(Region, StorageIndex);
 
     if (!Entity)
     {
@@ -144,7 +144,7 @@ internal void LoadEntityReference(sim_region *Region, sim_entity_reference *Refe
     Reference->Ptr = Entity;
 }
 
-internal void StoreEntityReference(sim_entity_reference *Reference)
+internal void StoreEntityReference(entity_reference *Reference)
 {
     Reference->Index = Reference->Ptr ? Reference->Ptr->BaseStorageIndex : ENTITY_STORAGE_NONE;
 }
@@ -162,7 +162,7 @@ internal sim_region *BeginSim(memory_arena *SimArena, world *World, entity_stora
 
     Region->MaxEntityCount = MaxEntityCount;
     Region->EntityCount    = 0;
-    Region->Entities       = PushArray(SimArena, MaxEntityCount, sim_entity);
+    Region->Entities       = PushArray(SimArena, MaxEntityCount, entity);
 
     world_position MinChunk = MapIntoChunkSpace(World, Origin, Region->Bounds.Min);
     world_position MaxChunk = MapIntoChunkSpace(World, Origin, Region->Bounds.Max);
@@ -214,7 +214,7 @@ internal void EndSim(sim_region *Region, memory_arena *Arena)
 
     for (uint32 Index = 0; Index < Region->EntityCount; ++Index)
     {
-        sim_entity *Entity = &Region->Entities[Index];
+        entity *Entity = &Region->Entities[Index];
         base_entity *Stored = &Storage->BaseEntities[Entity->BaseStorageIndex];
 
         Stored->SimVariant   = *Entity;

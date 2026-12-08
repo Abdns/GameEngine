@@ -1,2 +1,5 @@
 Entity 1
-Position: (1,2,3);
+Position: (1,2,3)
+Type: Player
+Mesh: TestMale
+Texture: TestTexture

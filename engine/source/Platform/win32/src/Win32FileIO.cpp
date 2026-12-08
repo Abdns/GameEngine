@@ -9,7 +9,7 @@ internal void Win32FreeFileMemory(void *Memory)
     }
 }
 
-internal file_data Win32ReadEntireFile(const char *Filename)
+internal file_data Win32ReadEntireFile(char *Filename)
 {
     file_data file = {};
 
@@ -42,6 +42,33 @@ internal file_data Win32ReadEntireFile(const char *Filename)
     CloseHandle(FileHandle);
 
     return file;
+}
+
+internal void Win32ForEachFile(const char *Directory, platform_file_callback *Callback, void *UserData)
+{
+    char Pattern[MAX_PATH];
+    uint32 Cursor = AppendString(Pattern, ArrayCount(Pattern), 0, Directory);
+    AppendString(Pattern, ArrayCount(Pattern), Cursor, "*");
+
+    WIN32_FIND_DATAA FindData;
+    HANDLE FindHandle = FindFirstFileA(Pattern, &FindData);
+    if (FindHandle == INVALID_HANDLE_VALUE)
+    {
+        return;
+    }
+
+    do
+    {
+        if (!(FindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+        {
+            char FilePath[MAX_PATH];
+            uint32 PathCursor = AppendString(FilePath, ArrayCount(FilePath), 0, Directory);
+            AppendString(FilePath, ArrayCount(FilePath), PathCursor, FindData.cFileName);
+            Callback(FilePath, UserData);
+        }
+    } while (FindNextFileA(FindHandle, &FindData));
+
+    FindClose(FindHandle);
 }
 
 #if ENGINE_INTERNAL

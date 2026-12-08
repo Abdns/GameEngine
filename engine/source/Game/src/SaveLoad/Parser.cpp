@@ -37,7 +37,7 @@ internal bool32 IsSpace(char C)
 
 internal bool32 IsPunctuation(char C)
 {
-    return C == '{' || C == '}' || C == '(' || C == ')' || C == ',';
+    return C == '{' || C == '}' || C == '(' || C == ')' || C == ',' || C == ':';
 }
 
 internal bool32 TokenError(reader* Reader, token Token, const char* Message)
@@ -245,26 +245,88 @@ internal bool32 ReadValueReal(reader* Reader, real32* Out)
     return true;
 }
 
-
-
-internal void Read(file_data File)
+internal bool32 ReadEntityType(reader* Reader, entity_type* Out)
 {
-    char* Text = (char*)File.Data;
-
-    reader Reader = { Text, File.Size, 0, 0, 0 };
-
-    bool32 isEntity = ReadWord(&Reader, "Entity");
-
-    if (isEntity == 1)
+    token Token = GetToken(Reader);
+    if (Token.Kind != Atom)
     {
-        int32 id; 
-        ReadValueInt(&Reader, &id);
-        ReadWord(&Reader, "Position");
-        ReadPunct(&Reader, 'c');
-        int32 x;
-        ReadValueInt(&Reader, &x);
-        ReadPunct(&Reader, ',');
+        return TokenError(Reader, Token, "expected entity type");
     }
 
+    for (uint32 Index = 0; Index < ArrayCount(EntityTypeNames); ++Index)
+    {
+        if (TokenEquals(Token, EntityTypeNames[Index]))
+        {
+            *Out = (entity_type)Index;
+            return true;
+        }
+    }
 
+    return TokenError(Reader, Token, "unknown entity type");
+}
+
+internal bool32 ReadVector3(reader* Reader, Vector3* Out)
+{
+    return ReadPunct(Reader, '(') != 0 &&
+        ReadValueReal(Reader, &Out->X) != 0 && ReadPunct(Reader, ',') != 0 &&
+        ReadValueReal(Reader, &Out->Y) != 0 && ReadPunct(Reader, ',') != 0 &&
+        ReadValueReal(Reader, &Out->Z) != 0 &&
+        ReadPunct(Reader, ')') != 0;
+}
+
+template <typename asset>
+internal bool32 ReadAssetHandle(reader* Reader, asset* Assets, uint32 Count, uint32* Out)
+{
+    token Token = GetToken(Reader);
+    if (Token.Kind != Atom)
+    {
+        return TokenError(Reader, Token, "expected asset name");
+    }
+
+    char Name[ENGA_MAX_ASSET_NAME];
+    if (Token.Length >= ArrayCount(Name))
+    {
+        return TokenError(Reader, Token, "asset name too long");
+    }
+
+    for (uint32 Index = 0; Index < Token.Length; ++Index)
+    {
+        Name[Index] = Token.Text[Index];
+    }
+    Name[Token.Length] = 0;
+
+    *Out = AssetHandleByName(Assets, Count, Name);
+    if (*Out == ASSET_HANDLE_NONE)
+    {
+        return TokenError(Reader, Token, "unknown asset");
+    }
+
+    return true;
+}
+
+internal bool32 ReadEntity(file_data File, asset_store* Assets, entity* Entity, uint32* TextureHandle)
+{
+    reader Reader = { (char*)File.Data, File.Size, 0, 0, 0 };
+
+    int32 Id = 0;
+    *Entity = {};
+    Entity->Pose = TransformIdentity();
+
+    bool32 Ok = ReadWord(&Reader, "Entity") != 0 &&
+        ReadValueInt(&Reader, &Id) != 0 &&
+        ReadWord(&Reader, "Position") != 0 && ReadPunct(&Reader, ':') != 0 &&
+        ReadVector3(&Reader, &Entity->Pose.Position) != 0 &&
+        ReadWord(&Reader, "Type") != 0 && ReadPunct(&Reader, ':') != 0 &&
+        ReadEntityType(&Reader, &Entity->Type) != 0 &&
+        ReadWord(&Reader, "Mesh") != 0 && ReadPunct(&Reader, ':') != 0 &&
+        ReadAssetHandle(&Reader, Assets->Meshes, Assets->MeshCount, &Entity->MeshHandle) != 0 &&
+        ReadWord(&Reader, "Texture") != 0 && ReadPunct(&Reader, ':') != 0 &&
+        ReadAssetHandle(&Reader, Assets->Textures, Assets->TextureCount, TextureHandle) != 0;
+
+    if (Ok)
+    {
+        Entity->BaseStorageIndex = (uint32)Id;
+    }
+
+    return Ok;
 }

@@ -123,7 +123,7 @@ internal uint32 PickEntity(ray PickRay, sim_region *Region, asset_store *Assets)
     real32 BestDistance = REAL32_LARGE;
     for (uint32 Index = 0; Index < Region->EntityCount; ++Index)
     {
-        sim_entity *Entity = &Region->Entities[Index];
+        entity *Entity = &Region->Entities[Index];
         if (!(Entity->Flags & EntityFlag_Visible) || Entity->MeshHandle >= Assets->MeshCount) continue;
 
         transform Pose = Entity->Pose;

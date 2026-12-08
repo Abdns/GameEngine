@@ -6,7 +6,7 @@
 #include "RenderCommands.h"
 #include "GameInput.cpp"
 #include "AssetStore.cpp"
-#include "SimEntity.cpp"
+#include "Entity.cpp"
 #include "Picking.cpp"
 #include "Camera.cpp"
 
@@ -194,7 +194,7 @@ internal void UpdateGizmo(gizmo_context *Gizmo, game_mouse_input *Mouse, asset_s
     Gizmo->Hot = 0;
     Gizmo->Mouse = Mouse;
     Gizmo->Commands = Commands;
-    sim_entity *Selected = GetEntityByStorageIndex(Region, Gizmo->Selected);
+    entity *Selected = GetEntityByStorageIndex(Region, Gizmo->Selected);
     if (Selected)
     {
         Vector3 Position = Selected->Pose.Position;

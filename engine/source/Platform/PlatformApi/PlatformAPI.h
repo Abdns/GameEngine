@@ -14,6 +14,11 @@ typedef PLATFORM_FREE_FILE_MEMORY(platform_free_file_memory);
 #define PLATFORM_WRITE_ENTIRE_FILE(name) bool32 name(const char *Filename, uint32 MemorySize, void *Memory)
 typedef PLATFORM_WRITE_ENTIRE_FILE(platform_write_entire_file);
 
+typedef void platform_file_callback(const char *Filename, void *UserData);
+
+#define PLATFORM_FOR_EACH_FILE(name) void name(const char *Directory, platform_file_callback *Callback, void *UserData)
+typedef PLATFORM_FOR_EACH_FILE(platform_for_each_file);
+
 #if ENGINE_INTERNAL
 #define DEBUG_PLATFORM_WRITE_ENTIRE_FILE(name) bool32 name(char* Filename, uint32 MemorySize, void* Memory)
 typedef DEBUG_PLATFORM_WRITE_ENTIRE_FILE(debug_platform_write_entire_file);
@@ -31,6 +36,7 @@ struct game_memory
     platform_read_entire_file*  PlatformReadEntireFile;
     platform_write_entire_file* PlatformWriteEntireFile;
     platform_free_file_memory*  PlatformFreeFileMemory;
+    platform_for_each_file*     PlatformForEachFile;
 
 
 #if ENGINE_INTERNAL

@@ -16,19 +16,28 @@ internal bool32 SaveEntity(game_memory* Memory, const char* Filename, void* Buff
     return 1;
 }
 
-internal bool32 LoadGame(game_memory* Memory)
+internal void LoadSaveFile(const char* Filename, void* UserData)
 {
-    file_data File = Memory->PlatformReadEntireFile(SAVE_FILES_PATH);
+    game_memory* Memory = (game_memory*)UserData;
+
+    file_data File = Memory->PlatformReadEntireFile(Filename);
     if (!File.Data)
     {
-        return false; 
+        return;
     }
 
-    Read(File);
+    game_state* GameState = (game_state*)Memory->PermanentStorage;
+    entity Entity;
+    uint32 TextureHandle;
+    ReadEntity(File, &GameState->Assets, &Entity, &TextureHandle);
 
 
     Memory->PlatformFreeFileMemory(File.Data);
+}
 
+internal bool32 LoadGame(game_memory* Memory)
+{
+    Memory->PlatformForEachFile(SAVE_FILES_PATH, LoadSaveFile, Memory);
     return true;
 }
 
@@ -49,6 +58,9 @@ internal void LoadEntity(game_memory* Memory, uint32 id)
         return;
     }
 
-    Read(File);
+    game_state* GameState = (game_state*)Memory->PermanentStorage;
+    entity Entity;
+    uint32 TextureHandle;
+    ReadEntity(File, &GameState->Assets, &Entity, &TextureHandle);
     Memory->PlatformFreeFileMemory(File.Data);
 }

@@ -5,7 +5,7 @@
 #include "PlatformAPI.h"
 
 #include "AssetStore.cpp"
-#include "SimEntity.cpp"
+#include "Entity.cpp"
 #include "World.cpp"
 #include "EntityStorage.cpp"
 #include "SimRegion.cpp"
@@ -72,7 +72,7 @@ internal void AnimateEntities(sim_region *Region, asset_store *Assets, real32 dt
 {
     for (uint32 Index = 0; Index < Region->EntityCount; ++Index)
     {
-        sim_entity *Entity = &Region->Entities[Index];
+        entity *Entity = &Region->Entities[Index];
         if (Entity->AnimationHandle == ASSET_HANDLE_NONE)
         {
             continue;
@@ -92,7 +92,7 @@ internal void PushEntitiesToRender(sim_region *Region, asset_store *Assets, memo
 {
     for (uint32 Index = 0; Index < Region->EntityCount; ++Index)
     {
-        sim_entity *Entity = &Region->Entities[Index];
+        entity *Entity = &Region->Entities[Index];
 
         if (!(Entity->Flags & EntityFlag_Visible))
         {
@@ -111,7 +111,7 @@ internal void PushEntitiesToRender(sim_region *Region, asset_store *Assets, memo
             PosedVertices = AssetPoseMesh(Assets, FrameArena, Entity->MeshHandle, Entity->AnimationHandle, Entity->AnimationTime);
         }
 
-        PushRenderPosedMesh(Commands, SimEntityRenderTransform(Entity), Entity->MeshHandle, Params, PosedVertices);
+        PushRenderPosedMesh(Commands, EntityRenderTransform(Entity), Entity->MeshHandle, Params, PosedVertices);
     }
 }
 

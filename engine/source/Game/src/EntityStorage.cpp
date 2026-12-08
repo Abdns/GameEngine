@@ -4,7 +4,7 @@
 #include "EngineMath.h"
 #include "Memory.h"
 #include "Strings.h"
-#include "SimEntity.cpp"
+#include "Entity.cpp"
 #include "World.cpp"
 #include "AssetStore.cpp"
 #include "Material.cpp"
@@ -14,7 +14,7 @@
 struct base_entity
 {
     world_position Position;
-    sim_entity     SimVariant;
+    entity     SimVariant;
 
     char Name[ENTITY_MAX_NAME];
 };
@@ -183,7 +183,7 @@ internal uint32 AddEntity(const entity_spawn_context &Context, const entity_spaw
     if (StorageIndex == ENTITY_STORAGE_NONE) return ENTITY_STORAGE_NONE;
 
     ChangeEntityLocation(Context.WorldArena, Context.World, Storage, StorageIndex, Position);
-    sim_entity *Entity = &GetLowEntity(Storage, StorageIndex)->SimVariant;
+    entity *Entity = &GetLowEntity(Storage, StorageIndex)->SimVariant;
     Entity->Flags = EntityFlag_Visible;
     Entity->Pose = Spawn.Pose;
     Entity->MeshHandle = Spawn.MeshHandle;

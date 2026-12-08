@@ -116,6 +116,7 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
     GameMemory.PlatformReadEntireFile = Win32ReadEntireFile;
     GameMemory.PlatformWriteEntireFile = Win32WriteEntireFile;
     GameMemory.PlatformFreeFileMemory = Win32FreeFileMemory;
+    GameMemory.PlatformForEachFile = Win32ForEachFile;
 #if ENGINE_INTERNAL
     GameMemory.DEBUGPlatformWriteEntireFile = DEBUGPlatformWriteEntireFile;
     GameMemory.PlatformBuildAssetPack = BuildAssetPack;

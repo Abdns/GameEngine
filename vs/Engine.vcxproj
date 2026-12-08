@@ -57,13 +57,13 @@
     <ClInclude Include="..\engine\source\Game\src\Editor\EditorUI.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Editor\Gizmo.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Editor\Picking.cpp" />
+    <ClInclude Include="..\engine\source\Game\src\Entity.cpp" />
     <ClInclude Include="..\engine\source\Game\src\EntityStorage.cpp" />
     <ClCompile Include="..\engine\source\Game\src\Game.cpp" />
     <ClInclude Include="..\engine\source\Game\src\GameInput.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Material.cpp" />
     <ClInclude Include="..\engine\source\Game\src\SaveLoad\Parser.cpp" />
     <ClInclude Include="..\engine\source\Game\src\SaveLoad\SaveLoad.cpp" />
-    <ClInclude Include="..\engine\source\Game\src\SimEntity.cpp" />
     <ClInclude Include="..\engine\source\Game\src\SimRegion.cpp" />
     <ClInclude Include="..\engine\source\Game\src\UI\Text.cpp" />
     <ClInclude Include="..\engine\source\Game\src\UI\UI.cpp" />
