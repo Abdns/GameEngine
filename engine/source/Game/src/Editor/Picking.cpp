@@ -2,7 +2,7 @@
 
 #include "EngineMath.h"
 #include "AssetStore.cpp"
-#include "SimRegion.cpp"
+#include "EntityStorage.cpp"
 
 internal bool32 RayIntersectsAABB(ray Ray, Vector3 BoxMin, Vector3 BoxMax, real32 *OutDistance)
 {
@@ -117,16 +117,17 @@ internal bool32 RayIntersectsMesh(loaded_mesh *Mesh, ray LocalRay, real32 *OutDi
 }
 
 // Selection is an editor query over render geometry; entities have no physical bodies.
-internal uint32 PickEntity(ray PickRay, sim_region *Region, asset_store *Assets)
+internal uint32 PickEntity(ray PickRay, world *World, entity_storage *Storage, entity_list *List, world_position Origin, asset_store *Assets)
 {
     uint32 Selected = ENTITY_STORAGE_NONE;
     real32 BestDistance = REAL32_LARGE;
-    for (uint32 Index = 0; Index < Region->EntityCount; ++Index)
+    for (uint32 Index = 0; Index < List->Count; ++Index)
     {
-        entity *Entity = &Region->Entities[Index];
+        base_entity *Stored = &Storage->BaseEntities[List->Indices[Index]];
+        entity      *Entity = &Stored->SimVariant;
         if (!(Entity->Flags & EntityFlag_Visible) || Entity->MeshHandle >= Assets->MeshCount) continue;
 
-        transform Pose = Entity->Pose;
+        transform Pose = EntityPoseRelativeTo(World, Stored, &Origin);
         ray LocalRay;
         LocalRay.Origin = QuatInverseRotate(Pose.Orientation, PickRay.Origin - Pose.Position);
         LocalRay.Direction = QuatInverseRotate(Pose.Orientation, PickRay.Direction);

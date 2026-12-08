@@ -20,7 +20,7 @@ internal void InitTools(game_state *GameState)
     GameState->Gizmo.Selected = ENTITY_STORAGE_NONE;
 }
 
-internal uint32 UpdateDebugEditor(game_memory *Memory, game_state *GameState, sim_region *Region, render_commands *Commands)
+internal uint32 UpdateDebugEditor(game_memory *Memory, game_state *GameState, entity_list *Active, world_position Origin, render_commands *Commands)
 {
     game_input *Controls = &GameState->Controls;
     gizmo_context *Gizmo = &GameState->Gizmo;
@@ -35,14 +35,25 @@ internal uint32 UpdateDebugEditor(game_memory *Memory, game_state *GameState, si
     BeginUI(&GameState->UI, Commands, Mouse, Controls->UIScale);
     DebugUI(Memory, GameState);
 
-    Vector3 CameraSimP = WorldSubtract(GameState->World, &GameState->Camera.Position, &Region->Origin);
-    ray PickRay = CameraRayFromScreen(&GameState->Camera, CameraSimP, Mouse->Position.X, Mouse->Position.Y, Controls->ViewportSize.X, Controls->ViewportSize.Y);
-    UpdateGizmo(Gizmo, Mouse, &GameState->Assets, Region, PickRay, Commands);
+    Vector3 CameraRelativeP = WorldSubtract(GameState->World, &GameState->Camera.Position, &Origin);
+    ray PickRay = CameraRayFromScreen(&GameState->Camera, CameraRelativeP, Mouse->Position.X, Mouse->Position.Y, Controls->ViewportSize.X, Controls->ViewportSize.Y);
+
+    base_entity *Selected = GetLowEntity(&GameState->Storage, Gizmo->Selected);
+    if (Selected && Selected->SimVariant.Type == Entity_Null)
+    {
+        Selected = 0;
+    }
+
+    Vector3 SelectedP = Selected ? WorldSubtract(GameState->World, &Selected->Position, &Origin) : Vector3(0.0f, 0.0f, 0.0f);
+    if (UpdateGizmo(Gizmo, Mouse, &GameState->Assets, Selected ? &SelectedP : 0, PickRay, Commands))
+    {
+        ChangeEntityLocation(&GameState->WorldArena, GameState->World, &GameState->Storage, Gizmo->Selected, MapIntoChunkSpace(GameState->World, Origin, SelectedP));
+    }
 
     if (MouseAvailable(Mouse) && Mouse->Pressed)
     {
         Mouse->Consumed = true;
-        GizmoSelect(Gizmo, PickEntity(PickRay, Region, &GameState->Assets));
+        GizmoSelect(Gizmo, PickEntity(PickRay, GameState->World, &GameState->Storage, Active, Origin, &GameState->Assets));
     }
     return Gizmo->Selected;
 }

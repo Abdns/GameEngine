@@ -46,14 +46,3 @@ struct entity
     real32      AnimationTime;
 
 };
-
-union entity_reference
-{
-    entity *Ptr;
-    uint32      Index;
-};
-
-internal Matrix4 EntityRenderTransform(entity *Entity)
-{
-    return Mat4FromTransform(Entity->Pose);
-}

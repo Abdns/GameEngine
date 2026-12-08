@@ -1,5 +1,7 @@
 #include <windows.h>
 #include "Types.h"
+#include "Strings.h"
+#include "PlatformAPI.h"
 
 internal void Win32FreeFileMemory(void *Memory)
 {
@@ -9,7 +11,7 @@ internal void Win32FreeFileMemory(void *Memory)
     }
 }
 
-internal file_data Win32ReadEntireFile(char *Filename)
+internal file_data Win32ReadEntireFile(const char *Filename)
 {
     file_data file = {};
 

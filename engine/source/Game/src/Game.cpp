@@ -8,7 +8,6 @@
 #include "Entity.cpp"
 #include "World.cpp"
 #include "EntityStorage.cpp"
-#include "SimRegion.cpp"
 #include "GameInput.cpp"
 #include "Camera.cpp"
 #include "Material.cpp"
@@ -56,8 +55,7 @@ struct game_state
 #define ASSET_ARENA_SIZE      Megabytes(72)
 #define WORLD_CHUNK_DIM       16.0f
 #define ENTITY_CAPACITY       4096
-#define SIM_MAX_ENTITIES      4096
-#define SIM_HALF_DIM          48.0f
+#define ACTIVE_HALF_DIM       64.0f
 
 
 
@@ -68,11 +66,11 @@ internal void LoadAssetsFromEnga(const char* Name, game_memory* Memory, game_sta
     Memory->PlatformFreeFileMemory(EngaFile.Data);
 }
 
-internal void AnimateEntities(sim_region *Region, asset_store *Assets, real32 dt)
+internal void AnimateEntities(entity_storage *Storage, entity_list *List, asset_store *Assets, real32 dt)
 {
-    for (uint32 Index = 0; Index < Region->EntityCount; ++Index)
+    for (uint32 Index = 0; Index < List->Count; ++Index)
     {
-        entity *Entity = &Region->Entities[Index];
+        entity *Entity = &Storage->BaseEntities[List->Indices[Index]].SimVariant;
         if (Entity->AnimationHandle == ASSET_HANDLE_NONE)
         {
             continue;
@@ -88,11 +86,12 @@ internal void AnimateEntities(sim_region *Region, asset_store *Assets, real32 dt
     }
 }
 
-internal void PushEntitiesToRender(sim_region *Region, asset_store *Assets, memory_arena *FrameArena, render_commands *Commands, uint32 HighlightIndex, Vector4 HighlightColor)
+internal void PushEntitiesToRender(world *World, entity_storage *Storage, entity_list *List, world_position Origin, asset_store *Assets, memory_arena *FrameArena, render_commands *Commands, uint32 HighlightIndex, Vector4 HighlightColor)
 {
-    for (uint32 Index = 0; Index < Region->EntityCount; ++Index)
+    for (uint32 Index = 0; Index < List->Count; ++Index)
     {
-        entity *Entity = &Region->Entities[Index];
+        base_entity *Stored = &Storage->BaseEntities[List->Indices[Index]];
+        entity      *Entity = &Stored->SimVariant;
 
         if (!(Entity->Flags & EntityFlag_Visible))
         {
@@ -111,7 +110,7 @@ internal void PushEntitiesToRender(sim_region *Region, asset_store *Assets, memo
             PosedVertices = AssetPoseMesh(Assets, FrameArena, Entity->MeshHandle, Entity->AnimationHandle, Entity->AnimationTime);
         }
 
-        PushRenderPosedMesh(Commands, EntityRenderTransform(Entity), Entity->MeshHandle, Params, PosedVertices);
+        PushRenderPosedMesh(Commands, Mat4FromTransform(EntityPoseRelativeTo(World, Stored, &Origin)), Entity->MeshHandle, Params, PosedVertices);
     }
 }
 
@@ -231,20 +230,16 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
     UpdateHero(GameState, Controls);
     UpdateCamera(Camera, GameState->World, Controls);
 
-    rectangle3  SimBounds = Rect3CenterRadius(Vector3(0.0f, 0.0f, 0.0f), SIM_HALF_DIM);
-    sim_region *Region = BeginSim(&GameState->FrameArena, GameState->World, &GameState->Storage, Camera->Position, SimBounds, SIM_MAX_ENTITIES);
-    {
-        Vector3 CameraSimP = WorldSubtract(GameState->World, &Camera->Position, &Region->Origin);
-        uint32 HighlightIndex = UpdateDebugEditor(Memory, GameState, Region, RenderCommands);
+    world_position Origin = Camera->Position;
+    entity_list Active = GatherEntities(&GameState->FrameArena, GameState->World, &GameState->Storage, Origin, ACTIVE_HALF_DIM);
 
-        Vector3 CameraWorldP = WorldPositionToMeters(GameState->World, Region->Origin) + CameraSimP;
+    uint32 HighlightIndex = UpdateDebugEditor(Memory, GameState, &Active, Origin, RenderCommands);
 
-        PushBindCamera(RenderCommands, CameraView(Camera, CameraSimP), CameraWorldP, Camera->FovY);
-        AnimateEntities(Region, &GameState->Assets, Controls->dtForFrame);
+    Vector3 CameraWorldP = WorldPositionToMeters(GameState->World, Origin);
+    PushBindCamera(RenderCommands, CameraView(Camera, Vector3(0.0f, 0.0f, 0.0f)), CameraWorldP, Camera->FovY);
+    AnimateEntities(&GameState->Storage, &Active, &GameState->Assets, Controls->dtForFrame);
 
-        PushEntitiesToRender(Region, &GameState->Assets, &GameState->FrameArena, RenderCommands, HighlightIndex, GameState->Gizmo.Style.Selected);
-    }
-    EndSim(Region, &GameState->WorldArena);
+    PushEntitiesToRender(GameState->World, &GameState->Storage, &Active, Origin, &GameState->Assets, &GameState->FrameArena, RenderCommands, HighlightIndex, GameState->Gizmo.Style.Selected);
 
     UpdateENV(GameState, RenderCommands);
 }

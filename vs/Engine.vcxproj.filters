@@ -125,9 +125,6 @@
     <ClInclude Include="..\engine\source\Game\src\SaveLoad\SaveLoad.cpp">
       <Filter>engine\source\Game\src\SaveLoad</Filter>
     </ClInclude>
-    <ClInclude Include="..\engine\source\Game\src\SimRegion.cpp">
-      <Filter>engine\source\Game\src</Filter>
-    </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\UI\Text.cpp">
       <Filter>engine\source\Game\src\UI</Filter>
     </ClInclude>

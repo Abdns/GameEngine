@@ -113,6 +113,68 @@ internal void ChangeEntityLocation(memory_arena *Arena, world *World, entity_sto
     Entity->Position = NewP;
 }
 
+struct entity_list
+{
+    uint32  Count;
+    uint32 *Indices;
+};
+
+internal entity_list GatherEntities(memory_arena *Arena, world *World, entity_storage *Storage, world_position Center, real32 HalfDim)
+{
+    entity_list List = {};
+    List.Indices = PushArray(Arena, Storage->Count, uint32);
+
+    rectangle3 Bounds = Rect3CenterRadius(Vector3(0.0f, 0.0f, 0.0f), HalfDim);
+    world_position MinChunk = MapIntoChunkSpace(World, Center, Bounds.Min);
+    world_position MaxChunk = MapIntoChunkSpace(World, Center, Bounds.Max);
+
+    for (int32 ChunkZ = MinChunk.ChunkZ; ChunkZ <= MaxChunk.ChunkZ; ++ChunkZ)
+    {
+        for (int32 ChunkY = MinChunk.ChunkY; ChunkY <= MaxChunk.ChunkY; ++ChunkY)
+        {
+            for (int32 ChunkX = MinChunk.ChunkX; ChunkX <= MaxChunk.ChunkX; ++ChunkX)
+            {
+                world_chunk *Chunk = GetWorldChunk(World, ChunkX, ChunkY, ChunkZ, 0);
+                if (!Chunk)
+                {
+                    continue;
+                }
+
+                for (world_entity_block *Block = &Chunk->FirstBlock; Block; Block = Block->Next)
+                {
+                    for (uint32 Index = 0; Index < Block->EntityCount; ++Index)
+                    {
+                        uint32       StorageIndex = Block->StorageIndex[Index];
+                        base_entity *Entity       = &Storage->BaseEntities[StorageIndex];
+
+                        if (Entity->SimVariant.Type == Entity_Null)
+                        {
+                            continue;
+                        }
+
+                        Vector3 RelativeP = WorldSubtract(World, &Entity->Position, &Center);
+                        if (Rect3Contains(Bounds, RelativeP))
+                        {
+                            Assert(List.Count < Storage->Count);
+                            List.Indices[List.Count++] = StorageIndex;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return List;
+}
+
+internal transform EntityPoseRelativeTo(world *World, base_entity *Entity, world_position *Origin)
+{
+    transform Pose = Entity->SimVariant.Pose;
+    Pose.Position = WorldSubtract(World, &Entity->Position, Origin);
+
+    return Pose;
+}
+
 internal uint32 AddLowEntity(entity_storage *Storage, entity_type Type, const char *Name)
 {
     uint32 StorageIndex;
