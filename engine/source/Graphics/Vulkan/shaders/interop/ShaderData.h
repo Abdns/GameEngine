@@ -45,10 +45,6 @@ struct frame_globals
 {
     float4x4 ViewProj;
 
-    float4 SkyRight;
-    float4 SkyUp;
-    float4 SkyForward;
-
     float3 LightDir;
     float  GlobalsPad0;
 
@@ -62,14 +58,6 @@ struct vertex
     float3 Normal;
     float3 Color;
     float2 UV;
-};
-
-struct skybox_params
-{
-    float4 Tint;
-
-    uint CubemapIndex;
-    uint SkyboxPad0;
 };
 
 struct rect_params

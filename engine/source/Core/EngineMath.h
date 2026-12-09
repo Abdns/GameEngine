@@ -141,6 +141,42 @@ inline Vector3 &operator-=(Vector3 &A, Vector3 B)
     return A;
 }
 
+union Vector3d
+{
+    struct { real64 X, Y, Z; };
+    real64 Elements[3];
+
+    Vector3d() = default;
+    Vector3d(real64 InX, real64 InY, real64 InZ) { X = InX; Y = InY; Z = InZ; }
+};
+
+inline Vector3d operator+(Vector3d A, Vector3d B)
+{
+    return Vector3d(A.X + B.X, A.Y + B.Y, A.Z + B.Z);
+}
+
+inline Vector3d operator-(Vector3d A, Vector3d B)
+{
+    return Vector3d(A.X - B.X, A.Y - B.Y, A.Z - B.Z);
+}
+
+inline Vector3d &operator+=(Vector3d &A, Vector3d B)
+{
+    A = A + B;
+
+    return A;
+}
+
+inline Vector3d ToVector3d(Vector3 A)
+{
+    return Vector3d(A.X, A.Y, A.Z);
+}
+
+inline Vector3 ToVector3(Vector3d A)
+{
+    return Vector3((real32)A.X, (real32)A.Y, (real32)A.Z);
+}
+
 inline real32 Dot(Vector3 A, Vector3 B)
 {
     return A.X * B.X + A.Y * B.Y + A.Z * B.Z;

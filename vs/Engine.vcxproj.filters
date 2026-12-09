@@ -131,9 +131,6 @@
     <ClInclude Include="..\engine\source\Game\src\UI\UI.cpp">
       <Filter>engine\source\Game\src\UI</Filter>
     </ClInclude>
-    <ClInclude Include="..\engine\source\Game\src\World.cpp">
-      <Filter>engine\source\Game\src</Filter>
-    </ClInclude>
     <ClInclude Include="..\engine\source\Graphics\Vulkan\shaders\interop\ShaderData.h">
       <Filter>engine\source\Graphics\Vulkan\shaders\interop</Filter>
     </ClInclude>
@@ -144,9 +141,6 @@
       <Filter>engine\source\Graphics\Vulkan\shaders</Filter>
     </None>
     <None Include="..\engine\source\Graphics\Vulkan\shaders\post.hlsl">
-      <Filter>engine\source\Graphics\Vulkan\shaders</Filter>
-    </None>
-    <None Include="..\engine\source\Graphics\Vulkan\shaders\skybox.hlsl">
       <Filter>engine\source\Graphics\Vulkan\shaders</Filter>
     </None>
     <None Include="..\engine\source\Graphics\Vulkan\shaders\UI\UI.hlsl">

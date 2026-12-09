@@ -66,12 +66,10 @@
     <ClInclude Include="..\engine\source\Game\src\SaveLoad\SaveLoad.cpp" />
     <ClInclude Include="..\engine\source\Game\src\UI\Text.cpp" />
     <ClInclude Include="..\engine\source\Game\src\UI\UI.cpp" />
-    <ClInclude Include="..\engine\source\Game\src\World.cpp" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\shaders\interop\ShaderData.h" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\shaders\interop\ShaderResources.h" />
     <None Include="..\engine\source\Graphics\Vulkan\shaders\lit.hlsl" />
     <None Include="..\engine\source\Graphics\Vulkan\shaders\post.hlsl" />
-    <None Include="..\engine\source\Graphics\Vulkan\shaders\skybox.hlsl" />
     <None Include="..\engine\source\Graphics\Vulkan\shaders\UI\UI.hlsl" />
     <None Include="..\engine\source\Graphics\Vulkan\shaders\UI\uirect.hlsl" />
     <None Include="..\engine\source\Graphics\Vulkan\shaders\unlit.hlsl" />

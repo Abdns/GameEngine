@@ -15,7 +15,6 @@ enum command_type
     Load_Cubemap,
     Load_Material,
     Render_Mesh,
-    Render_Skybox,
     Render_Rect,
     Command_Count,
 };
@@ -32,7 +31,6 @@ constexpr uint32 CommandCapacity(command_type Type)
         case Load_Cubemap:   return 4;
         case Load_Material:  return 64;
         case Render_Mesh:    return 8192;  //MAX_RENDER_MESH_COMMANDS;
-        case Render_Skybox:  return 16;
         case Render_Rect:    return 16384; //MAX_RENDER_RECT_COMMANDS;
         default:             return 0;
     }
@@ -46,12 +44,6 @@ struct command_render_mesh
     uint32         MeshHandle;
     material_params Params;
     void          *PosedVertices;
-};
-
-struct command_render_skybox
-{
-    command_type   Type;
-    uint32 CubemapHandle;
 };
 
 struct command_render_rect
@@ -126,7 +118,6 @@ constexpr inline uint32 CommandSize(command_type Type)
         case Load_Cubemap:       return (uint32)sizeof(command_load_cubemap);
         case Load_Material:      return (uint32)sizeof(command_load_material);
         case Render_Mesh:        return (uint32)sizeof(command_render_mesh);
-        case Render_Skybox:      return (uint32)sizeof(command_render_skybox);
         case Render_Rect:        return (uint32)sizeof(command_render_rect);
     }
     return 0;
@@ -143,7 +134,6 @@ constexpr inline uint32 CommandAlignment(command_type Type)
         case Load_Cubemap:   return alignof(command_load_cubemap);
         case Load_Material:  return alignof(command_load_material);
         case Render_Mesh:    return alignof(command_render_mesh);
-        case Render_Skybox:  return alignof(command_render_skybox);
         case Render_Rect:    return alignof(command_render_rect);
     }
     return 0;
@@ -334,15 +324,6 @@ inline void PushRenderTexturedRect(render_commands *Commands, Vector2 Min, Vecto
 inline void PushRenderRect(render_commands *Commands, Vector2 Min, Vector2 Max, Vector4 Color)
 {
     PushRenderTexturedRect(Commands, Min, Max, Color, Vector4(0.0f, 0.0f, 0.0f, 0.0f), TEXTURE_NONE);
-}
-
-inline void PushRenderSkybox(render_commands *Commands, uint32 Cubemap)
-{
-    command_render_skybox *cmd = (command_render_skybox *)PushRenderCommand(Commands, Render_Skybox);
-    if (cmd)
-    {
-        cmd->CubemapHandle = Cubemap;
-    }
 }
 
 inline void PushRenderPosedMesh(render_commands *Commands, Matrix4 Transform, uint32 Mesh, material_params Params, void *PosedVertices)

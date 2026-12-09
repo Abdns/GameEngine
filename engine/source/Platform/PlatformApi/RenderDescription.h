@@ -12,13 +12,12 @@ enum pipeline_type
 {
     Pipeline_Unlit = 0,
     Pipeline_Lit,
-    Pipeline_Skybox,
     Pipeline_Post,
     Pipeline_UI,
     Pipeline_UIRect,
     Pipeline_Count,
 
-    Pipeline_MeshCount = Pipeline_Skybox,
+    Pipeline_MeshCount = Pipeline_Post,
 };
 
 constexpr const char* pipline_shader(pipeline_type type)
@@ -27,7 +26,6 @@ constexpr const char* pipline_shader(pipeline_type type)
     {
         case Pipeline_Unlit:  return "unlit";
         case Pipeline_Lit:    return "lit";
-        case Pipeline_Skybox: return "skybox";
         case Pipeline_Post:   return "post";
         case Pipeline_UI:     return "UI";
         case Pipeline_UIRect: return "uirect";

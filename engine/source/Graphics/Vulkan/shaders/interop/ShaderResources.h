@@ -23,7 +23,7 @@
 #ifndef __cplusplus
 
 [[vk::binding(BINDING_TEXTURES, SET_GLOBAL)]] Texture2D    Tex[TEXTURE_HEAP_SIZE];
-[[vk::binding(BINDING_CUBEMAPS, SET_GLOBAL)]] TextureCube  Sky[MAX_CUBEMAPS];
+[[vk::binding(BINDING_CUBEMAPS, SET_GLOBAL)]] TextureCube  Cubemaps[MAX_CUBEMAPS];
 [[vk::binding(BINDING_SAMPLER, SET_GLOBAL)]]  SamplerState Samp;
 
 [[vk::push_constant]] push_constants pc;

@@ -6,7 +6,6 @@
 
 #include "AssetStore.cpp"
 #include "Entity.cpp"
-#include "World.cpp"
 #include "EntityStorage.cpp"
 #include "GameInput.cpp"
 #include "Camera.cpp"
@@ -23,12 +22,9 @@ struct game_state
     memory_arena MaterialsArena;
     memory_arena AssetArena;
 
-    world         *World;
     materials     *Materials;
     asset_store    Assets;
     entity_storage Storage;
-
-    uint32 SkyHandle;
 
     camera Camera;
 
@@ -37,7 +33,6 @@ struct game_state
     gizmo_context Gizmo;
 
     uint32 Hero;
-    world_position CameraPosition;
 
     uint8 debug;
 #if ENGINE_INTERNAL
@@ -53,7 +48,6 @@ struct game_state
 #define FRAME_ARENA_SIZE      Megabytes(8)
 #define MATERIALS_ARENA_SIZE  Megabytes(1)
 #define ASSET_ARENA_SIZE      Megabytes(72)
-#define WORLD_CHUNK_DIM       16.0f
 #define ENTITY_CAPACITY       4096
 #define ACTIVE_HALF_DIM       64.0f
 
@@ -86,7 +80,7 @@ internal void AnimateEntities(entity_storage *Storage, entity_list *List, asset_
     }
 }
 
-internal void PushEntitiesToRender(world *World, entity_storage *Storage, entity_list *List, world_position Origin, asset_store *Assets, memory_arena *FrameArena, render_commands *Commands, uint32 HighlightIndex, Vector4 HighlightColor)
+internal void PushEntitiesToRender(entity_storage *Storage, entity_list *List, Vector3d Origin, asset_store *Assets, memory_arena *FrameArena, render_commands *Commands, uint32 HighlightIndex, Vector4 HighlightColor)
 {
     for (uint32 Index = 0; Index < List->Count; ++Index)
     {
@@ -110,7 +104,7 @@ internal void PushEntitiesToRender(world *World, entity_storage *Storage, entity
             PosedVertices = AssetPoseMesh(Assets, FrameArena, Entity->MeshHandle, Entity->AnimationHandle, Entity->AnimationTime);
         }
 
-        PushRenderPosedMesh(Commands, Mat4FromTransform(EntityPoseRelativeTo(World, Stored, &Origin)), Entity->MeshHandle, Params, PosedVertices);
+        PushRenderPosedMesh(Commands, Mat4FromTransform(EntityPoseRelativeTo(Stored, Origin)), Entity->MeshHandle, Params, PosedVertices);
     }
 }
 
@@ -119,7 +113,6 @@ internal void BuildTestScene(game_state *GameState, const entity_spawn_context &
     asset_store *Assets    = &GameState->Assets;
     materials   *Materials = GameState->Materials;
 
-    GameState->SkyHandle  = GetAssetCubemapHandle(Assets, "sky");
 
     uint32 TestTextureHandle = GetAssetTextureHandle(Assets, "TestTexture");
     uint32 TextureHandles[] = { TestTextureHandle };
@@ -159,8 +152,7 @@ internal void UpdateHero(game_state* GameState, game_input* Input)
         Vector3 vec = Vector3(Input->MoveAxis.X, 0, -Input->MoveAxis.Z);
 
         base_entity *player = GetLowEntity(&GameState->Storage, GameState->Hero);
-        world_position newPos = MapIntoChunkSpace(GameState->World, player->Position, vec * Input->dtForFrame * 4);
-        ChangeEntityLocation(&GameState->WorldArena, GameState->World, &GameState->Storage, GameState->Hero, newPos);
+        player->Position += ToVector3d(vec * Input->dtForFrame * 4);
     }
 }
 
@@ -171,7 +163,6 @@ internal void UpdateENV(game_state* GameState, render_commands* RenderCommands)
     DirLight.Direction = Vector3(0.4f, 1.0f, 0.3f);
     DirLight.Intensity = 1.0f;
     PushBindLight(RenderCommands, DirLight);
-    PushRenderSkybox(RenderCommands, GameState->SkyHandle);
 }
 
 internal void InitGame(game_memory *Memory, game_state *GameState, render_commands *RenderCommands)
@@ -188,18 +179,15 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
     PushAssetsToRender(Assets, RenderCommands);
 
     GameState->Materials = PushStruct(WorldArena, materials);
-    GameState->World = PushStruct(WorldArena, world);
-    WorldInit(GameState->World, WORLD_CHUNK_DIM);
 
     InitMaterials(GameState->Materials);
 
     EntityStorageInit(&GameState->Storage, WorldArena, ENTITY_CAPACITY);
 
     InitTools(GameState);    
-    InitCamera(&GameState->Camera, MapIntoChunkSpace(GameState->World, WorldOrigin(), Vector3(0.0f, 4.0f, 4.0f)), Vector3(-45.0f, 0.0f, 0.0f), DegToRad(75.0f));
+    InitCamera(&GameState->Camera, Vector3d(0.0, 4.0, 4.0), Vector3(-45.0f, 0.0f, 0.0f), DegToRad(75.0f));
     
-    entity_spawn_context SpawnContext = {&GameState->Storage, GameState->World, WorldArena,
-                                         &GameState->MaterialsArena, GameState->Materials};
+    entity_spawn_context SpawnContext = {&GameState->Storage, &GameState->MaterialsArena, GameState->Materials};
     BuildTestScene(GameState, SpawnContext);
     BuildHero(GameState, SpawnContext);
     PushMaterialsToRender(GameState->Materials, RenderCommands);
@@ -228,18 +216,18 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
     GameState->debug = (uint8)IsDebugMode(Controls);
 
     UpdateHero(GameState, Controls);
-    UpdateCamera(Camera, GameState->World, Controls);
+    UpdateCamera(Camera, Controls);
 
-    world_position Origin = Camera->Position;
-    entity_list Active = GatherEntities(&GameState->FrameArena, GameState->World, &GameState->Storage, Origin, ACTIVE_HALF_DIM);
+    Vector3d Origin = Camera->Position;
+    entity_list Active = GatherEntities(&GameState->FrameArena, &GameState->Storage, Origin, ACTIVE_HALF_DIM);
 
     uint32 HighlightIndex = UpdateDebugEditor(Memory, GameState, &Active, Origin, RenderCommands);
 
-    Vector3 CameraWorldP = WorldPositionToMeters(GameState->World, Origin);
+    Vector3 CameraWorldP = ToVector3(Origin);
     PushBindCamera(RenderCommands, CameraView(Camera, Vector3(0.0f, 0.0f, 0.0f)), CameraWorldP, Camera->FovY);
     AnimateEntities(&GameState->Storage, &Active, &GameState->Assets, Controls->dtForFrame);
 
-    PushEntitiesToRender(GameState->World, &GameState->Storage, &Active, Origin, &GameState->Assets, &GameState->FrameArena, RenderCommands, HighlightIndex, GameState->Gizmo.Style.Selected);
+    PushEntitiesToRender(&GameState->Storage, &Active, Origin, &GameState->Assets, &GameState->FrameArena, RenderCommands, HighlightIndex, GameState->Gizmo.Style.Selected);
 
     UpdateENV(GameState, RenderCommands);
 }

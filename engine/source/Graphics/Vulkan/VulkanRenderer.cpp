@@ -214,13 +214,6 @@ internal void FillFrameGlobalsBuffer(vulkan_context *context, vulkan_frame *Fram
                     // WorldPosition is absolute; Model and View use the simulation origin.
                     globals->CameraPosition = Mat4Transform(Mat4InverseRigid(cameraCmd->View), Vector3(0.0f, 0.0f, 0.0f), 1.0f);
 
-                    Matrix4 *view = &cameraCmd->View;
-                    real32 rightScale = 1.0f / proj.Elements[0][0];
-                    real32 upScale    = 1.0f / proj.Elements[1][1];
-
-                    globals->SkyRight   = Vector4(view->Elements[0][0] * rightScale, view->Elements[1][0] * rightScale, view->Elements[2][0] * rightScale, 0.0f);
-                    globals->SkyUp      = Vector4(view->Elements[0][1] * upScale,    view->Elements[1][1] * upScale,    view->Elements[2][1] * upScale,    0.0f);
-                    globals->SkyForward = Vector4(-view->Elements[0][2], -view->Elements[1][2], -view->Elements[2][2], 0.0f);
                 } break;
 
             }
@@ -239,23 +232,6 @@ internal void ExecuteRenderCommands(vulkan_context *context, VkCommandBuffer cmd
     render_state wanted  = {};
 
     vkCmdBindIndexBuffer(cmd, res->IndexBuffer.Buffer, 0, VK_INDEX_TYPE_UINT32);
-    for (uint32 Index = 0; Index < commands->CommandCounts[Render_Skybox]; ++Index)
-    {
-        command_render_skybox *skyCmd = (command_render_skybox *)commands->Commands[Render_Skybox][Index];
-
-        piplineId = Pipeline_Skybox;
-        pipeline = &pipelines[piplineId];
-
-        BindPipelineState(context, cmd, pipeline, &current, &wanted);
-
-        skybox_params params = {};
-        params.Tint         = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
-        params.CubemapIndex = skyCmd->CubemapHandle;
-
-        PushDrawParams(cmd, res, frameBuffer, params);
-        vkCmdDraw(cmd, 3, 1, 0, 0);
-    }
-
     render_queue Queues[] = { Queue_Opaque, Queue_Transparent, Queue_Overlay };
     for (uint32 QueueIndex = 0; QueueIndex < ArrayCount(Queues); ++QueueIndex)
     {

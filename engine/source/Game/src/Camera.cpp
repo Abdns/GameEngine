@@ -4,11 +4,10 @@
 #include "EngineMath.h"
 #include "GameInput.cpp"
 #include "PlatformAPI.h"
-#include "World.cpp"
 
 struct camera
 {
-    world_position Position;
+    Vector3d       Position;
     Vector3        RotationDegrees;
     real32         FovY;
 };
@@ -20,7 +19,7 @@ struct camera_basis
     Vector3 Forward;
 };
 
-internal void InitCamera(camera *Camera, world_position Position, Vector3 RotationDegrees, real32 FovY)
+internal void InitCamera(camera *Camera, Vector3d Position, Vector3 RotationDegrees, real32 FovY)
 {
     Camera->Position = Position;
     Camera->RotationDegrees = RotationDegrees;
@@ -62,7 +61,7 @@ internal ray CameraRayFromScreen(camera *Camera, Vector3 SimSpaceP, real32 Mouse
     return RayFromScreen(MouseX, MouseY, ViewportWidth, ViewportHeight, Camera->FovY, SimSpaceP, Basis.Right, Basis.Up, Basis.Forward);
 }
 
-internal void UpdateCamera(camera *Camera, world *World, game_input *Controls)
+internal void UpdateCamera(camera *Camera, game_input *Controls)
 {
     if (IsDebugMode(Controls) && Controls->Mouse.LookDown)
     {
@@ -77,6 +76,6 @@ internal void UpdateCamera(camera *Camera, world *World, game_input *Controls)
         Vector3 Move = Controls->MoveAxis.X * Basis.Right + Controls->MoveAxis.Y * WorldUp + Controls->MoveAxis.Z * Basis.Forward;
         real32 Speed = 4.0f;
 
-        Camera->Position = MapIntoChunkSpace(World, Camera->Position, (Speed * Controls->dtForFrame) * Move);
+        Camera->Position += ToVector3d((Speed * Controls->dtForFrame) * Move);
     }
 }
