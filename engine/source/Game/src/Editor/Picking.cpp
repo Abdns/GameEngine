@@ -123,11 +123,10 @@ internal uint32 PickEntity(ray PickRay, entity_storage *Storage, entity_list *Li
     real32 BestDistance = REAL32_LARGE;
     for (uint32 Index = 0; Index < List->Count; ++Index)
     {
-        base_entity *Stored = &Storage->BaseEntities[List->Indices[Index]];
-        entity      *Entity = &Stored->SimVariant;
+        entity *Entity = &Storage->Entities[List->Indices[Index]];
         if (!(Entity->Flags & EntityFlag_Visible) || Entity->MeshHandle >= Assets->MeshCount) continue;
 
-        transform Pose = EntityPoseRelativeTo(Stored, Origin);
+        transform Pose = EntityPoseRelativeTo(Entity, Origin);
         ray LocalRay;
         LocalRay.Origin = QuatInverseRotate(Pose.Orientation, PickRay.Origin - Pose.Position);
         LocalRay.Direction = QuatInverseRotate(Pose.Orientation, PickRay.Direction);
@@ -142,7 +141,7 @@ internal uint32 PickEntity(ray PickRay, entity_storage *Storage, entity_list *Li
         if (RayIntersectsMesh(&Assets->Meshes[Entity->MeshHandle], LocalRay, &Distance) && Distance < BestDistance)
         {
             BestDistance = Distance;
-            Selected = Entity->BaseStorageIndex;
+            Selected = Entity->StorageIndex;
         }
     }
     return Selected;

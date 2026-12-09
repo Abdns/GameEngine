@@ -19,14 +19,14 @@ internal void DebugUI(game_memory *Memory, game_state *GameState)
 
 	for (uint32 Index = 1; Index < Storage->Count; ++Index)
 	{
-		if (Storage->BaseEntities[Index].SimVariant.Type == Entity_Null)
+		if (Storage->Entities[Index].Type == Entity_Null)
 		{
 			continue;
 		}
 
 		rect2 Row = LayoutRow(&List, RowHeight);
 
-		const char *Name = LowEntityName(Storage, Index);
+		const char *Name = EntityName(Storage, Index);
 		char DefaultName[32];
 		if (!Name[0])
 		{

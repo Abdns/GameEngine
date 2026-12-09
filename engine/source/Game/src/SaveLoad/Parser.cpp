@@ -309,13 +309,15 @@ internal bool32 ReadEntity(file_data File, asset_store* Assets, entity* Entity, 
     reader Reader = { (char*)File.Data, File.Size, 0, 0, 0 };
 
     int32 Id = 0;
+    Vector3 Position = {};
     *Entity = {};
-    Entity->Pose = TransformIdentity();
+    Entity->Orientation = QuatIdentity();
+    Entity->Scale = Vector3(1.0f, 1.0f, 1.0f);
 
     bool32 Ok = ReadWord(&Reader, "Entity") != 0 &&
         ReadValueInt(&Reader, &Id) != 0 &&
         ReadWord(&Reader, "Position") != 0 && ReadPunct(&Reader, ':') != 0 &&
-        ReadVector3(&Reader, &Entity->Pose.Position) != 0 &&
+        ReadVector3(&Reader, &Position) != 0 &&
         ReadWord(&Reader, "Type") != 0 && ReadPunct(&Reader, ':') != 0 &&
         ReadEntityType(&Reader, &Entity->Type) != 0 &&
         ReadWord(&Reader, "Mesh") != 0 && ReadPunct(&Reader, ':') != 0 &&
@@ -325,7 +327,8 @@ internal bool32 ReadEntity(file_data File, asset_store* Assets, entity* Entity, 
 
     if (Ok)
     {
-        Entity->BaseStorageIndex = (uint32)Id;
+        Entity->Id = (uint32)Id;
+        Entity->Position = ToVector3d(Position);
     }
 
     return Ok;

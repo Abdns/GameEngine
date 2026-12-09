@@ -38,8 +38,8 @@ internal uint32 UpdateDebugEditor(game_memory *Memory, game_state *GameState, en
     Vector3 CameraRelativeP = ToVector3(GameState->Camera.Position - Origin);
     ray PickRay = CameraRayFromScreen(&GameState->Camera, CameraRelativeP, Mouse->Position.X, Mouse->Position.Y, Controls->ViewportSize.X, Controls->ViewportSize.Y);
 
-    base_entity *Selected = GetLowEntity(&GameState->Storage, Gizmo->Selected);
-    if (Selected && Selected->SimVariant.Type == Entity_Null)
+    entity *Selected = GetEntity(&GameState->Storage, Gizmo->Selected);
+    if (Selected && Selected->Type == Entity_Null)
     {
         Selected = 0;
     }

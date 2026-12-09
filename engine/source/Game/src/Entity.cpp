@@ -30,14 +30,19 @@ enum entity_flag
     EntityFlag_Visible   = 0x1,
 };
 
+#define ENTITY_MAX_NAME 32
+
 struct entity
 {
-    uint32      BaseStorageIndex;
+    uint32      Id;
+    uint32      StorageIndex;
 
     entity_type Type;
     uint32      Flags;
 
-    transform   Pose;
+    Vector3d    Position;
+    Quaternion  Orientation;
+    Vector3     Scale;
 
     uint32      MeshHandle;
     material_params Params;
@@ -45,4 +50,5 @@ struct entity
     uint32      AnimationHandle;
     real32      AnimationTime;
 
+    char        Name[ENTITY_MAX_NAME];
 };

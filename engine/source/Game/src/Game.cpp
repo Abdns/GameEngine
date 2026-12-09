@@ -64,7 +64,7 @@ internal void AnimateEntities(entity_storage *Storage, entity_list *List, asset_
 {
     for (uint32 Index = 0; Index < List->Count; ++Index)
     {
-        entity *Entity = &Storage->BaseEntities[List->Indices[Index]].SimVariant;
+        entity *Entity = &Storage->Entities[List->Indices[Index]];
         if (Entity->AnimationHandle == ASSET_HANDLE_NONE)
         {
             continue;
@@ -84,8 +84,7 @@ internal void PushEntitiesToRender(entity_storage *Storage, entity_list *List, V
 {
     for (uint32 Index = 0; Index < List->Count; ++Index)
     {
-        base_entity *Stored = &Storage->BaseEntities[List->Indices[Index]];
-        entity      *Entity = &Stored->SimVariant;
+        entity *Entity = &Storage->Entities[List->Indices[Index]];
 
         if (!(Entity->Flags & EntityFlag_Visible))
         {
@@ -93,7 +92,7 @@ internal void PushEntitiesToRender(entity_storage *Storage, entity_list *List, V
         }
 
         material_params Params = Entity->Params;
-        if (Entity->BaseStorageIndex == HighlightIndex)
+        if (Entity->StorageIndex == HighlightIndex)
         {
             Params.Color = Vector4(HighlightColor.X, HighlightColor.Y, HighlightColor.Z, Params.Color.W);
         }
@@ -104,7 +103,7 @@ internal void PushEntitiesToRender(entity_storage *Storage, entity_list *List, V
             PosedVertices = AssetPoseMesh(Assets, FrameArena, Entity->MeshHandle, Entity->AnimationHandle, Entity->AnimationTime);
         }
 
-        PushRenderPosedMesh(Commands, Mat4FromTransform(EntityPoseRelativeTo(Stored, Origin)), Entity->MeshHandle, Params, PosedVertices);
+        PushRenderPosedMesh(Commands, Mat4FromTransform(EntityPoseRelativeTo(Entity, Origin)), Entity->MeshHandle, Params, PosedVertices);
     }
 }
 
@@ -151,7 +150,7 @@ internal void UpdateHero(game_state* GameState, game_input* Input)
     {
         Vector3 vec = Vector3(Input->MoveAxis.X, 0, -Input->MoveAxis.Z);
 
-        base_entity *player = GetLowEntity(&GameState->Storage, GameState->Hero);
+        entity *player = GetEntity(&GameState->Storage, GameState->Hero);
         player->Position += ToVector3d(vec * Input->dtForFrame * 4);
     }
 }
