@@ -1,5 +1,12 @@
 #define SAVE_FILES_PATH "..\\saves\\"
 
+internal void LoadAssetsFromEnga(game_memory* Memory, game_state* GameState)
+{
+    file_data EngaFile = Memory->PlatformReadEntireFile(ENGA_PACK_PATH);
+    LoadAssetsFromEngaMemory(&GameState->Assets, &GameState->AssetArena, EngaFile.Data, EngaFile.Size);
+    Memory->PlatformFreeFileMemory(EngaFile.Data);
+}
+
 internal bool32 SaveGame(game_memory* Memory, const char* Filename, void* Buffer, uint32 BufferSize)
 {
     char FilePath[256];

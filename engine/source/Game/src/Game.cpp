@@ -19,7 +19,6 @@ struct game_state
 {
     memory_arena WorldArena;
     memory_arena FrameArena;
-    memory_arena MaterialsArena;
     memory_arena AssetArena;
 
     materials     *Materials;
@@ -46,25 +45,15 @@ struct game_state
 #include "SaveLoad/SaveLoad.cpp"
 
 #define FRAME_ARENA_SIZE      Megabytes(8)
-#define MATERIALS_ARENA_SIZE  Megabytes(1)
 #define ASSET_ARENA_SIZE      Megabytes(72)
 #define ENTITY_CAPACITY       4096
-#define ACTIVE_HALF_DIM       64.0f
 
 
-
-internal void LoadAssetsFromEnga(const char* Name, game_memory* Memory, game_state* GameState)
+internal void AnimateEntities(entity_storage *Storage, asset_store *Assets, real32 dt)
 {
-    file_data EngaFile = Memory->PlatformReadEntireFile(Name);
-    LoadAssetsFromEngaMemory(&GameState->Assets, &GameState->AssetArena, EngaFile.Data, EngaFile.Size);
-    Memory->PlatformFreeFileMemory(EngaFile.Data);
-}
-
-internal void AnimateEntities(entity_storage *Storage, entity_list *List, asset_store *Assets, real32 dt)
-{
-    for (uint32 Index = 0; Index < List->Count; ++Index)
+    for (uint32 Index = 1; Index < Storage->Count; ++Index)
     {
-        entity *Entity = &Storage->Entities[List->Indices[Index]];
+        entity *Entity = &Storage->Entities[Index];
         if (Entity->AnimationHandle == ASSET_HANDLE_NONE)
         {
             continue;
@@ -80,11 +69,11 @@ internal void AnimateEntities(entity_storage *Storage, entity_list *List, asset_
     }
 }
 
-internal void PushEntitiesToRender(entity_storage *Storage, entity_list *List, Vector3d Origin, asset_store *Assets, memory_arena *FrameArena, render_commands *Commands, uint32 HighlightIndex, Vector4 HighlightColor)
+internal void PushEntitiesToRender(entity_storage *Storage, Vector3d Origin, asset_store *Assets, memory_arena *FrameArena, render_commands *Commands, entity_highlight Highlight)
 {
-    for (uint32 Index = 0; Index < List->Count; ++Index)
+    for (uint32 Index = 1; Index < Storage->Count; ++Index)
     {
-        entity *Entity = &Storage->Entities[List->Indices[Index]];
+        entity *Entity = &Storage->Entities[Index];
 
         if (!(Entity->Flags & EntityFlag_Visible))
         {
@@ -92,9 +81,9 @@ internal void PushEntitiesToRender(entity_storage *Storage, entity_list *List, V
         }
 
         material_params Params = Entity->Params;
-        if (Entity->StorageIndex == HighlightIndex)
+        if (Entity->StorageIndex == Highlight.StorageIndex)
         {
-            Params.Color = Vector4(HighlightColor.X, HighlightColor.Y, HighlightColor.Z, Params.Color.W);
+            Params.Color = Vector4(Highlight.Color.X, Highlight.Color.Y, Highlight.Color.Z, Params.Color.W);
         }
 
         enga_vertex *PosedVertices = 0;
@@ -107,7 +96,7 @@ internal void PushEntitiesToRender(entity_storage *Storage, entity_list *List, V
     }
 }
 
-internal void BuildTestScene(game_state *GameState, const entity_spawn_context &SpawnContext)
+internal void BuildTestScene(game_state *GameState)
 {
     asset_store *Assets    = &GameState->Assets;
     materials   *Materials = GameState->Materials;
@@ -123,12 +112,12 @@ internal void BuildTestScene(game_state *GameState, const entity_spawn_context &
     uint32 PropMaterial = UnlitMaterial(Materials);
     material_params Params = MatParams(PropMaterial, TextureHandles, 1, Vector4(1, 1, 1, 1));
 
-    AddEntity(SpawnContext, {Entity_Floor, TransformAt(Vector3(0.0f, -2.1f, 0.0f)), Plane, Params, "floor"});
-    AddEntity(SpawnContext, {Entity_Prop, TransformAt(Vector3(-2.5f, 0.0f, 0.0f)), Sphere, Params});
-    AddEntity(SpawnContext, {Entity_Prop, TransformAt(Vector3(2.5f, 0.0f, 0.0f)), Cube, Params});
+    AddEntity(&GameState->Storage, {Entity_Floor, TransformAt(Vector3(0.0f, -2.1f, 0.0f)), Plane, Params, "floor"});
+    AddEntity(&GameState->Storage, {Entity_Prop, TransformAt(Vector3(-2.5f, 0.0f, 0.0f)), Sphere, Params});
+    AddEntity(&GameState->Storage, {Entity_Prop, TransformAt(Vector3(2.5f, 0.0f, 0.0f)), Cube, Params});
 }
 
-internal void BuildHero(game_state* GameState, const entity_spawn_context &SpawnContext)
+internal void BuildHero(game_state* GameState)
 {
     asset_store* Assets = &GameState->Assets;
     materials* Materials = GameState->Materials;
@@ -141,7 +130,7 @@ internal void BuildHero(game_state* GameState, const entity_spawn_context &Spawn
     uint32 PropMaterial = LitMaterial(Materials);
     material_params Params = MatParams(PropMaterial, TextureHandles, 1, Vector4(1, 1, 1, 1));
 
-    GameState->Hero = AddEntity(SpawnContext, {Entity_Prop, TransformAt(Vector3(2.5f, 0.0f, 0.0f)), TestMale, Params});
+    GameState->Hero = AddEntity(&GameState->Storage, {Entity_Prop, TransformAt(Vector3(2.5f, 0.0f, 0.0f)), TestMale, Params});
 }
 
 internal void UpdateHero(game_state* GameState, game_input* Input)
@@ -170,10 +159,9 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
 
     memory_arena *WorldArena = &GameState->WorldArena;
     SubArena(&GameState->FrameArena, WorldArena, FRAME_ARENA_SIZE);
-    SubArena(&GameState->MaterialsArena, WorldArena, MATERIALS_ARENA_SIZE);
     SubArena(&GameState->AssetArena, WorldArena, ASSET_ARENA_SIZE);
 
-    LoadAssetsFromEnga(ENGA_PACK_PATH, Memory, GameState);
+    LoadAssetsFromEnga(Memory, GameState);
     asset_store *Assets = &GameState->Assets;
     PushAssetsToRender(Assets, RenderCommands);
 
@@ -186,9 +174,8 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
     InitTools(GameState);    
     InitCamera(&GameState->Camera, Vector3d(0.0, 4.0, 4.0), Vector3(-45.0f, 0.0f, 0.0f), DegToRad(75.0f));
     
-    entity_spawn_context SpawnContext = {&GameState->Storage, &GameState->MaterialsArena, GameState->Materials};
-    BuildTestScene(GameState, SpawnContext);
-    BuildHero(GameState, SpawnContext);
+    BuildTestScene(GameState);
+    BuildHero(GameState);
     PushMaterialsToRender(GameState->Materials, RenderCommands);
 
     LoadEntity(Memory, 1);
@@ -218,15 +205,15 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
     UpdateCamera(Camera, Controls);
 
     Vector3d Origin = Camera->Position;
-    entity_list Active = GatherEntities(&GameState->FrameArena, &GameState->Storage, Origin, ACTIVE_HALF_DIM);
 
-    uint32 HighlightIndex = UpdateDebugEditor(Memory, GameState, &Active, Origin, RenderCommands);
+    entity_highlight Highlight = {};
+    UpdateDebugEditor(Memory, GameState, Origin, RenderCommands, &Highlight);
 
     Vector3 CameraWorldP = ToVector3(Origin);
     PushBindCamera(RenderCommands, CameraView(Camera, Vector3(0.0f, 0.0f, 0.0f)), CameraWorldP, Camera->FovY);
-    AnimateEntities(&GameState->Storage, &Active, &GameState->Assets, Controls->dtForFrame);
+    AnimateEntities(&GameState->Storage, &GameState->Assets, Controls->dtForFrame);
 
-    PushEntitiesToRender(&GameState->Storage, &Active, Origin, &GameState->Assets, &GameState->FrameArena, RenderCommands, HighlightIndex, GameState->Gizmo.Style.Selected);
+    PushEntitiesToRender(&GameState->Storage, Origin, &GameState->Assets, &GameState->FrameArena, RenderCommands, Highlight);
 
     UpdateENV(GameState, RenderCommands);
 }

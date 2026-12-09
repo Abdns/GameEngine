@@ -20,7 +20,13 @@ internal void InitTools(game_state *GameState)
     GameState->Gizmo.Selected = ENTITY_STORAGE_NONE;
 }
 
-internal uint32 UpdateDebugEditor(game_memory *Memory, game_state *GameState, entity_list *Active, Vector3d Origin, render_commands *Commands)
+struct entity_highlight
+{
+    uint32  StorageIndex;
+    Vector4 Color;
+};
+
+internal void UpdateDebugEditor(game_memory *Memory, game_state *GameState, Vector3d Origin, render_commands *Commands, entity_highlight *Highlight)
 {
     game_input *Controls = &GameState->Controls;
     gizmo_context *Gizmo = &GameState->Gizmo;
@@ -28,7 +34,8 @@ internal uint32 UpdateDebugEditor(game_memory *Memory, game_state *GameState, en
     {
         Gizmo->Hot = 0;
         Gizmo->Active = 0;
-        return ENTITY_STORAGE_NONE;
+        Highlight->StorageIndex = ENTITY_STORAGE_NONE;
+        return;
     }
 
     game_mouse_input *Mouse = &Controls->Mouse;
@@ -53,7 +60,8 @@ internal uint32 UpdateDebugEditor(game_memory *Memory, game_state *GameState, en
     if (MouseAvailable(Mouse) && Mouse->Pressed)
     {
         Mouse->Consumed = true;
-        GizmoSelect(Gizmo, PickEntity(PickRay, &GameState->Storage, Active, Origin, &GameState->Assets));
+        GizmoSelect(Gizmo, PickEntity(PickRay, &GameState->Storage, Origin, &GameState->Assets));
     }
-    return Gizmo->Selected;
+    Highlight->StorageIndex = Gizmo->Selected;
+    Highlight->Color = Gizmo->Style.Selected;
 }

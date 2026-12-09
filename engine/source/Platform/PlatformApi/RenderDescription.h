@@ -75,13 +75,15 @@ uint16 PiplineStateHash(pipline_state State)
     return Hash;
 }
 
+#define MAX_MATERIAL_TEXTURES 4
+
 struct material_params
 {
-    uint32 SharedMatIndex; 
+    uint32 SharedMatIndex;
     Vector4 Color;
 
     uint32 TextureCount;
-    const uint32 *TextureHandles;
+    uint32 TextureHandles[MAX_MATERIAL_TEXTURES];
 };
 
 struct material

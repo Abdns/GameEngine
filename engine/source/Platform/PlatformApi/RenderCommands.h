@@ -328,31 +328,19 @@ inline void PushRenderRect(render_commands *Commands, Vector2 Min, Vector2 Max, 
 
 inline void PushRenderPosedMesh(render_commands *Commands, Matrix4 Transform, uint32 Mesh, material_params Params, void *PosedVertices)
 {
-    if (Params.SharedMatIndex >= CommandCapacity(Load_Material) || (Params.TextureCount && !Params.TextureHandles))
+    if (Params.SharedMatIndex >= CommandCapacity(Load_Material) || Params.TextureCount > MAX_MATERIAL_TEXTURES)
     {
         Assert(!"Invalid mesh material parameters");
         return;
     }
 
-    // Reserve the command and its texture handles together, so failure leaves no partial command.
-    memory_size TextureSize = (memory_size)Params.TextureCount * sizeof(uint32);
-    command_render_mesh* cmd = (command_render_mesh *)PushRenderCommand(Commands, Render_Mesh, TextureSize);
+    command_render_mesh* cmd = (command_render_mesh *)PushRenderCommand(Commands, Render_Mesh, 0);
     if (cmd)
     {
         cmd->Transform      = Transform;
         cmd->MeshHandle     = Mesh;
         cmd->Params         = Params;
         cmd->PosedVertices  = PosedVertices;
-        cmd->Params.TextureHandles = 0;
-        if (Params.TextureCount)
-        {
-            uint32 *TextureHandles = (uint32 *)(cmd + 1);
-            for (uint32 Index = 0; Index < Params.TextureCount; ++Index)
-            {
-                TextureHandles[Index] = Params.TextureHandles[Index];
-            }
-            cmd->Params.TextureHandles = TextureHandles;
-        }
     }
 }
 

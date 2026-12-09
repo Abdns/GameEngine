@@ -31,13 +31,16 @@ internal uint32 AddMaterial(materials* Materials, material Material)
     return Index;
 }
 
-// The input array is borrowed. Entities and render commands copy it when stored.
 internal material_params MatParams(uint32 Handle, const uint32 *TextureHandles, uint32 TextureCount, Vector4 Color)
 {
     material_params Params = {};
     Params.SharedMatIndex = Handle;
-    Params.TextureHandles = TextureHandles;
+    Assert(TextureCount <= MAX_MATERIAL_TEXTURES);
     Params.TextureCount = TextureCount;
+    for (uint32 Index = 0; Index < TextureCount; ++Index)
+    {
+        Params.TextureHandles[Index] = TextureHandles[Index];
+    }
     Params.Color = Color;
 
     return Params;
