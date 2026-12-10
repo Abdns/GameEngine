@@ -69,7 +69,7 @@ internal void AnimateEntities(entity_storage *Storage, asset_store *Assets, real
     }
 }
 
-internal void PushEntitiesToRender(entity_storage *Storage, Vector3d Origin, asset_store *Assets, memory_arena *FrameArena, render_commands *Commands, entity_highlight Highlight)
+internal void PushEntitiesToRender(entity_storage *Storage, asset_store *Assets, memory_arena *FrameArena, render_commands *Commands, entity_highlight Highlight)
 {
     for (uint32 Index = 1; Index < Storage->Count; ++Index)
     {
@@ -92,7 +92,7 @@ internal void PushEntitiesToRender(entity_storage *Storage, Vector3d Origin, ass
             PosedVertices = AssetPoseMesh(Assets, FrameArena, Entity->MeshHandle, Entity->AnimationHandle, Entity->AnimationTime);
         }
 
-        PushRenderPosedMesh(Commands, Mat4FromTransform(EntityPoseRelativeTo(Entity, Origin)), Entity->MeshHandle, Params, PosedVertices);
+        PushRenderPosedMesh(Commands, Mat4FromTransform(Entity->Pose), Entity->MeshHandle, Params, PosedVertices);
     }
 }
 
@@ -140,7 +140,7 @@ internal void UpdateHero(game_state* GameState, game_input* Input)
         Vector3 vec = Vector3(Input->MoveAxis.X, 0, -Input->MoveAxis.Z);
 
         entity *player = GetEntity(&GameState->Storage, GameState->Hero);
-        player->Position += ToVector3d(vec * Input->dtForFrame * 4);
+        player->Pose.Position += vec * Input->dtForFrame * 4;
     }
 }
 
@@ -172,7 +172,7 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
     EntityStorageInit(&GameState->Storage, WorldArena, ENTITY_CAPACITY);
 
     InitTools(GameState);    
-    InitCamera(&GameState->Camera, Vector3d(0.0, 4.0, 4.0), Vector3(-45.0f, 0.0f, 0.0f), DegToRad(75.0f));
+    InitCamera(&GameState->Camera, Vector3(0.0f, 4.0f, 4.0f), Vector3(-45.0f, 0.0f, 0.0f), DegToRad(75.0f));
     
     BuildTestScene(GameState);
     BuildHero(GameState);
@@ -204,16 +204,13 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
     UpdateHero(GameState, Controls);
     UpdateCamera(Camera, Controls);
 
-    Vector3d Origin = Camera->Position;
-
     entity_highlight Highlight = {};
-    UpdateDebugEditor(Memory, GameState, Origin, RenderCommands, &Highlight);
+    UpdateDebugEditor(Memory, GameState, RenderCommands, &Highlight);
 
-    Vector3 CameraWorldP = ToVector3(Origin);
-    PushBindCamera(RenderCommands, CameraView(Camera, Vector3(0.0f, 0.0f, 0.0f)), CameraWorldP, Camera->FovY);
+    PushBindCamera(RenderCommands, CameraView(Camera), Camera->Position, Camera->FovY);
     AnimateEntities(&GameState->Storage, &GameState->Assets, Controls->dtForFrame);
 
-    PushEntitiesToRender(&GameState->Storage, Origin, &GameState->Assets, &GameState->FrameArena, RenderCommands, Highlight);
+    PushEntitiesToRender(&GameState->Storage, &GameState->Assets, &GameState->FrameArena, RenderCommands, Highlight);
 
     UpdateENV(GameState, RenderCommands);
 }

@@ -7,7 +7,7 @@
 
 struct camera
 {
-    Vector3d       Position;
+    Vector3        Position;
     Vector3        RotationDegrees;
     real32         FovY;
 };
@@ -19,7 +19,7 @@ struct camera_basis
     Vector3 Forward;
 };
 
-internal void InitCamera(camera *Camera, Vector3d Position, Vector3 RotationDegrees, real32 FovY)
+internal void InitCamera(camera *Camera, Vector3 Position, Vector3 RotationDegrees, real32 FovY)
 {
     Camera->Position = Position;
     Camera->RotationDegrees = RotationDegrees;
@@ -45,20 +45,20 @@ internal camera_basis GetCameraBasis(camera *Camera)
     return Basis;
 }
 
-internal Matrix4 CameraView(camera *Camera, Vector3 SimSpaceP)
+internal Matrix4 CameraView(camera *Camera)
 {
     Matrix4 Transform = CameraRotation(Camera);
-    Transform.Elements[3][0] = SimSpaceP.X;
-    Transform.Elements[3][1] = SimSpaceP.Y;
-    Transform.Elements[3][2] = SimSpaceP.Z;
+    Transform.Elements[3][0] = Camera->Position.X;
+    Transform.Elements[3][1] = Camera->Position.Y;
+    Transform.Elements[3][2] = Camera->Position.Z;
     return Mat4InverseRigid(Transform);
 }
 
-internal ray CameraRayFromScreen(camera *Camera, Vector3 SimSpaceP, real32 MouseX, real32 MouseY, real32 ViewportWidth, real32 ViewportHeight)
+internal ray CameraRayFromScreen(camera *Camera, real32 MouseX, real32 MouseY, real32 ViewportWidth, real32 ViewportHeight)
 {
     camera_basis Basis = GetCameraBasis(Camera);
 
-    return RayFromScreen(MouseX, MouseY, ViewportWidth, ViewportHeight, Camera->FovY, SimSpaceP, Basis.Right, Basis.Up, Basis.Forward);
+    return RayFromScreen(MouseX, MouseY, ViewportWidth, ViewportHeight, Camera->FovY, Camera->Position, Basis.Right, Basis.Up, Basis.Forward);
 }
 
 internal void UpdateCamera(camera *Camera, game_input *Controls)
@@ -76,6 +76,6 @@ internal void UpdateCamera(camera *Camera, game_input *Controls)
         Vector3 Move = Controls->MoveAxis.X * Basis.Right + Controls->MoveAxis.Y * WorldUp + Controls->MoveAxis.Z * Basis.Forward;
         real32 Speed = 4.0f;
 
-        Camera->Position += ToVector3d((Speed * Controls->dtForFrame) * Move);
+        Camera->Position += (Speed * Controls->dtForFrame) * Move;
     }
 }

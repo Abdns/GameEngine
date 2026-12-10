@@ -51,16 +51,6 @@ internal char *EntityName(entity_storage *Storage, uint32 StorageIndex)
     return Storage->Entities[StorageIndex].Name;
 }
 
-internal transform EntityPoseRelativeTo(entity *Entity, Vector3d Origin)
-{
-    transform Pose;
-    Pose.Position    = ToVector3(Entity->Position - Origin);
-    Pose.Orientation = Entity->Orientation;
-    Pose.Scale       = Entity->Scale;
-
-    return Pose;
-}
-
 internal uint32 AddEntity(entity_storage *Storage, const entity_spawn &Spawn)
 {
     Assert(Storage->Count < Storage->Capacity);
@@ -76,9 +66,7 @@ internal uint32 AddEntity(entity_storage *Storage, const entity_spawn &Spawn)
     Entity->StorageIndex = StorageIndex;
     Entity->Type = Spawn.Type;
     Entity->Flags = EntityFlag_Visible;
-    Entity->Position = ToVector3d(Spawn.Pose.Position);
-    Entity->Orientation = Spawn.Pose.Orientation;
-    Entity->Scale = Spawn.Pose.Scale;
+    Entity->Pose = Spawn.Pose;
     Entity->MeshHandle = Spawn.MeshHandle;
     Entity->Params = Spawn.Params;
     Entity->AnimationHandle = ASSET_HANDLE_NONE;

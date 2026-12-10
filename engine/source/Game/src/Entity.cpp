@@ -40,9 +40,7 @@ struct entity
     entity_type Type;
     uint32      Flags;
 
-    Vector3d    Position;
-    Quaternion  Orientation;
-    Vector3     Scale;
+    transform   Pose;
 
     uint32      MeshHandle;
     material_params Params;

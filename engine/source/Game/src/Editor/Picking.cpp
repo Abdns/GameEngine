@@ -117,7 +117,7 @@ internal bool32 RayIntersectsMesh(loaded_mesh *Mesh, ray LocalRay, real32 *OutDi
 }
 
 // Selection is an editor query over render geometry; entities have no physical bodies.
-internal uint32 PickEntity(ray PickRay, entity_storage *Storage, Vector3d Origin, asset_store *Assets)
+internal uint32 PickEntity(ray PickRay, entity_storage *Storage, asset_store *Assets)
 {
     uint32 Selected = ENTITY_STORAGE_NONE;
     real32 BestDistance = REAL32_LARGE;
@@ -126,7 +126,7 @@ internal uint32 PickEntity(ray PickRay, entity_storage *Storage, Vector3d Origin
         entity *Entity = &Storage->Entities[Index];
         if (!(Entity->Flags & EntityFlag_Visible) || Entity->MeshHandle >= Assets->MeshCount) continue;
 
-        transform Pose = EntityPoseRelativeTo(Entity, Origin);
+        transform Pose = Entity->Pose;
         ray LocalRay;
         LocalRay.Origin = QuatInverseRotate(Pose.Orientation, PickRay.Origin - Pose.Position);
         LocalRay.Direction = QuatInverseRotate(Pose.Orientation, PickRay.Direction);

@@ -26,7 +26,7 @@ struct entity_highlight
     Vector4 Color;
 };
 
-internal void UpdateDebugEditor(game_memory *Memory, game_state *GameState, Vector3d Origin, render_commands *Commands, entity_highlight *Highlight)
+internal void UpdateDebugEditor(game_memory *Memory, game_state *GameState, render_commands *Commands, entity_highlight *Highlight)
 {
     game_input *Controls = &GameState->Controls;
     gizmo_context *Gizmo = &GameState->Gizmo;
@@ -42,8 +42,7 @@ internal void UpdateDebugEditor(game_memory *Memory, game_state *GameState, Vect
     BeginUI(&GameState->UI, Commands, Mouse, Controls->UIScale);
     DebugUI(Memory, GameState);
 
-    Vector3 CameraRelativeP = ToVector3(GameState->Camera.Position - Origin);
-    ray PickRay = CameraRayFromScreen(&GameState->Camera, CameraRelativeP, Mouse->Position.X, Mouse->Position.Y, Controls->ViewportSize.X, Controls->ViewportSize.Y);
+    ray PickRay = CameraRayFromScreen(&GameState->Camera, Mouse->Position.X, Mouse->Position.Y, Controls->ViewportSize.X, Controls->ViewportSize.Y);
 
     entity *Selected = GetEntity(&GameState->Storage, Gizmo->Selected);
     if (Selected && Selected->Type == Entity_Null)
@@ -51,16 +50,12 @@ internal void UpdateDebugEditor(game_memory *Memory, game_state *GameState, Vect
         Selected = 0;
     }
 
-    Vector3 SelectedP = Selected ? ToVector3(Selected->Position - Origin) : Vector3(0.0f, 0.0f, 0.0f);
-    if (UpdateGizmo(Gizmo, Mouse, &GameState->Assets, Selected ? &SelectedP : 0, PickRay, Commands))
-    {
-        Selected->Position = Origin + ToVector3d(SelectedP);
-    }
+    UpdateGizmo(Gizmo, Mouse, &GameState->Assets, Selected ? &Selected->Pose.Position : 0, PickRay, Commands);
 
     if (MouseAvailable(Mouse) && Mouse->Pressed)
     {
         Mouse->Consumed = true;
-        GizmoSelect(Gizmo, PickEntity(PickRay, &GameState->Storage, Origin, &GameState->Assets));
+        GizmoSelect(Gizmo, PickEntity(PickRay, &GameState->Storage, &GameState->Assets));
     }
     Highlight->StorageIndex = Gizmo->Selected;
     Highlight->Color = Gizmo->Style.Selected;

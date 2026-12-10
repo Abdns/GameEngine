@@ -188,17 +188,15 @@ internal bool32 Axis(gizmo_context *Gizmo, asset_store *Assets, ray PickRay, Vec
     return Moved;
 }
 
-internal bool32 UpdateGizmo(gizmo_context *Gizmo, game_mouse_input *Mouse, asset_store *Assets,
-                            Vector3 *SelectedPosition, ray PickRay, render_commands *Commands)
+internal void UpdateGizmo(gizmo_context *Gizmo, game_mouse_input *Mouse, asset_store *Assets,
+                          Vector3 *SelectedPosition, ray PickRay, render_commands *Commands)
 {
     Gizmo->Hot = 0;
     Gizmo->Mouse = Mouse;
     Gizmo->Commands = Commands;
-    bool32 Moved = false;
     if (SelectedPosition)
     {
-        Moved = Axis(Gizmo, Assets, PickRay, SelectedPosition);
+        Axis(Gizmo, Assets, PickRay, SelectedPosition);
     }
     if (!Mouse->Down) Gizmo->Active = 0;
-    return Moved;
 }
