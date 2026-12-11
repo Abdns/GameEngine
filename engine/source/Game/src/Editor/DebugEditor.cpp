@@ -39,8 +39,9 @@ internal void UpdateDebugEditor(game_memory *Memory, game_state *GameState, rend
     }
 
     game_mouse_input *Mouse = &Controls->Mouse;
-    BeginUI(&GameState->UI, Commands, Mouse, Controls->UIScale);
+    BeginUI(&GameState->UI, Commands, Mouse, Controls->UIScale, Controls->ViewportSize);
     DebugUI(Memory, GameState);
+    BuildUI(Memory, GameState);
 
     ray PickRay = CameraRayFromScreen(&GameState->Camera, Mouse->Position.X, Mouse->Position.Y, Controls->ViewportSize.X, Controls->ViewportSize.Y);
 

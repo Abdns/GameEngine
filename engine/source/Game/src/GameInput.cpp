@@ -27,8 +27,11 @@ struct game_input
     real32  dtForFrame;
     Vector2 ViewportSize;
     real32  UIScale;
-    uint8   Debug;
     uint8   Save;
+#if ENGINE_INTERNAL
+    uint8   Debug;
+    uint8   Build;
+#endif
 };
 
 internal bool32 IsDebugMode(const game_input *Controls)
@@ -45,12 +48,12 @@ internal bool32 MouseAvailable(const game_mouse_input *Mouse)
     return !Mouse->Consumed && !Mouse->OverUI;
 }
 
-internal void BindInput(game_input *State, const platform_input *Input)
+internal void BindInput(game_input *Controls, const platform_input *Input)
 {
     const platform_button_state *Select = &Input->MouseButtons[0];
     const platform_button_state *Look   = &Input->MouseButtons[2];
 
-    game_mouse_input *Mouse = &State->Mouse;
+    game_mouse_input *Mouse = &Controls->Mouse;
     Mouse->Position = Vector2((real32)Input->MouseX, (real32)Input->MouseY);
     Mouse->Delta    = Vector2((real32)(Input->MouseX - Input->LastMouseX), (real32)(Input->MouseY - Input->LastMouseY));
     Mouse->Wheel    = Input->MouseZ;
@@ -62,19 +65,21 @@ internal void BindInput(game_input *State, const platform_input *Input)
     Mouse->OverUI   = false;
 
     const platform_button_state *Keys = Input->Keys;
-    State->MoveAxis = Vector3(0.0f, 0.0f, 0.0f);
-    if (Keys['D'].EndedDown) State->MoveAxis.X += 1.0f;
-    if (Keys['A'].EndedDown) State->MoveAxis.X -= 1.0f;
-    if (Keys['E'].EndedDown) State->MoveAxis.Y += 1.0f;
-    if (Keys['Q'].EndedDown) State->MoveAxis.Y -= 1.0f;
-    if (Keys['W'].EndedDown) State->MoveAxis.Z += 1.0f;
-    if (Keys['S'].EndedDown) State->MoveAxis.Z -= 1.0f;
-    if (Keys['V'].EndedDown && Keys['V'].HalfTransitionCount)
-    {
-        State->Debug = !State->Debug;
-    }
+    Controls->MoveAxis = Vector3(0.0f, 0.0f, 0.0f);
+    if (Keys['D'].EndedDown) Controls->MoveAxis.X += 1.0f;
+    if (Keys['A'].EndedDown) Controls->MoveAxis.X -= 1.0f;
+    if (Keys['E'].EndedDown) Controls->MoveAxis.Y += 1.0f;
+    if (Keys['Q'].EndedDown) Controls->MoveAxis.Y -= 1.0f;
+    if (Keys['W'].EndedDown) Controls->MoveAxis.Z += 1.0f;
+    if (Keys['S'].EndedDown) Controls->MoveAxis.Z -= 1.0f;
 
-    State->dtForFrame   = Input->dtForFrame;
-    State->ViewportSize = Vector2((real32)Input->RenderWidth, (real32)Input->RenderHeight);
-    State->UIScale      = Input->UIScale;
+#if ENGINE_INTERNAL
+    if (Keys['V'].EndedDown && Keys['V'].HalfTransitionCount)                   Controls->Debug = !Controls->Debug;
+    if (Keys['B'].EndedDown && Keys['B'].HalfTransitionCount&& Controls->Debug) Controls->Build = !Controls->Build;
+
+#endif
+
+    Controls->dtForFrame   = Input->dtForFrame;
+    Controls->UIScale      = Input->UIScale;
+    Controls->ViewportSize = Vector2((real32)Input->RenderWidth, (real32)Input->RenderHeight);
 }

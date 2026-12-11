@@ -9,13 +9,14 @@ internal void DebugUI(game_memory *Memory, game_state *GameState)
 {
 	ui_context *UI = &GameState->UI;
 
-	rect2 ListRect = rect2(Vector2(20.0f, 20.0f), Vector2(280.0f, 152.0f));
+	real32 ListWidth = 250.0f;
+	rect2 ListArea = rect2(Vector2(20.0f, 20.0f), Vector2(20.0f + ListWidth, 150.0f));
 
 	entity_storage *Storage = &GameState->Storage;
 
 	real32 RowHeight = 24.0f;
 
-	Layout List = ScrollList(UI, CreateLayout(UI, ListRect.Min), ListRect);
+	ui_item Row = BeginScrollList(UI, ListArea);
 
 	for (uint32 Index = 1; Index < Storage->Count; ++Index)
 	{
@@ -23,8 +24,6 @@ internal void DebugUI(game_memory *Memory, game_state *GameState)
 		{
 			continue;
 		}
-
-		rect2 Row = LayoutRow(&List, RowHeight);
 
 		const char *Name = EntityName(Storage, Index);
 		char DefaultName[32];
@@ -34,25 +33,49 @@ internal void DebugUI(game_memory *Memory, game_state *GameState)
 			Name = DefaultName;
 		}
 		bool32 Selected = (GameState->Gizmo.Selected == Index);
-		if (Button(UI, List, Row, Selected, Name))
+		Row = Button(UI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), Selected, Name);
+		if (Row.Clicked)
 		{
 			GameState->Gizmo.Selected = Selected ? ENTITY_STORAGE_NONE : Index;
 		}
 	}
+	EndScrollList(UI);
 
 #if ENGINE_INTERNAL
-	Layout Assets = CreateLayout(UI, Vector2(20.0f, 160.0f));
-	Assets.Width = 260.0f * UI->DpiRatio;
-	rect2 ImportButton = LayoutRow(&Assets, 28.0f);
-	if (Button(UI, Assets, ImportButton, false, "Rebuild assets"))
+	ui_item Import = Button(UI, ListArea, Side_Bottom, 8.0f, Vector2(ListWidth, 28.0f), false, "Rebuild assets");
+	if (Import.Clicked)
 	{
 		GameState->AssetImportStatus = RebuildGameAssets(Memory, GameState, UI->Cmd) ? 1 : -1;
 	}
 	if (GameState->AssetImportStatus)
 	{
 		const char *Status = GameState->AssetImportStatus > 0 ? "Assets reloaded" : "Import failed. See console.";
-		DrawText(UI->Cmd, &UI->Font, Status, Assets.Pivot + Vector2(0.0f, 20.0f * UI->DpiRatio),
+		rect2 StatusLine = ScreenRect(UI, Place(Import.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, 20.0f)));
+		DrawText(UI->Cmd, &UI->Font, Status, Vector2(StatusLine.Min.X, StatusLine.Max.Y),
 		         18.0f * UI->DpiRatio, Vector4(1, 1, 1, 1));
 	}
 #endif
+}
+
+internal void BuildUI(game_memory* Memory, game_state* GameState)
+{
+	ui_context* UI = &GameState->UI;
+	entity_storage* Storage = &GameState->Storage;
+
+	Vector2 CornerAnchor = Vector2(UI->ScreenSize.X - 20.0f, 20.0f);
+
+	real32 ListWidth = 250.0f;
+	real32 ListHeight = 150.0f;
+	rect2 ListArea = rect2(Vector2(CornerAnchor.X - ListWidth, CornerAnchor.Y), Vector2(CornerAnchor.X, CornerAnchor.Y + ListHeight));
+
+	real32 RowHeight = 24.0f;
+
+	ui_item Row = BeginScrollList(UI, ListArea);
+
+	Row = Button(UI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), 1, "Name");
+	ui_item First = Row;
+	Row = Button(UI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), 1, "Name2");
+	EndScrollList(UI);
+
+	Button(UI, First.Rect, Side_Left, 8.0f, Vector2(ListWidth, RowHeight), 1, "Name3");
 }
