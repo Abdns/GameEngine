@@ -80,7 +80,7 @@ internal void PushEntitiesToRender(entity_storage *Storage, asset_store *Assets,
             continue;
         }
 
-        material_params Params = Entity->Params;
+        material_params Params = Entity->MaterialParams;
         if (Entity->StorageIndex == Highlight.StorageIndex)
         {
             Params.Color = Vector4(Highlight.Color.X, Highlight.Color.Y, Highlight.Color.Z, Params.Color.W);

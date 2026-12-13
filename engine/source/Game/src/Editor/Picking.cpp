@@ -126,7 +126,7 @@ internal uint32 PickEntity(ray PickRay, entity_storage *Storage, asset_store *As
         entity *Entity = &Storage->Entities[Index];
         if (!(Entity->Flags & EntityFlag_Visible) || Entity->MeshHandle >= Assets->MeshCount) continue;
 
-        transform Pose = Entity->Pose;
+        transform Pose = Entity->Transform;
         ray LocalRay;
         LocalRay.Origin = QuatInverseRotate(Pose.Orientation, PickRay.Origin - Pose.Position);
         LocalRay.Direction = QuatInverseRotate(Pose.Orientation, PickRay.Direction);

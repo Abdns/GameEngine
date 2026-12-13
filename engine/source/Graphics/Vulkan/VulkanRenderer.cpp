@@ -240,7 +240,7 @@ internal void ExecuteRenderCommands(vulkan_context *context, VkCommandBuffer cmd
             command_render_mesh *meshCmd = commands->MeshCommands[Index].Command;
 
             gpu_mesh *mesh = &res->Meshes[meshCmd->MeshHandle];
-            uint32 materialSlot = meshCmd->Params.SharedMatIndex;
+            uint32 materialSlot = meshCmd->Params.MatIndex;
             material *materialDesc = &res->Materials[materialSlot];
 
             if (materialDesc->Queue != Queues[QueueIndex])

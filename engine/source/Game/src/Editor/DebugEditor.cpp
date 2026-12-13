@@ -51,7 +51,7 @@ internal void UpdateDebugEditor(game_memory *Memory, game_state *GameState, rend
         Selected = 0;
     }
 
-    UpdateGizmo(Gizmo, Mouse, &GameState->Assets, Selected ? &Selected->Pose.Position : 0, PickRay, Commands);
+    UpdateGizmo(Gizmo, Mouse, &GameState->Assets, Selected ? &Selected->Transform.Position : 0, PickRay, Commands);
 
     if (MouseAvailable(Mouse) && Mouse->Pressed)
     {

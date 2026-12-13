@@ -68,8 +68,28 @@ internal uint32 AddEntity(entity_storage *Storage, const entity_spawn &Spawn)
     Entity->Flags = EntityFlag_Visible;
     Entity->Pose = Spawn.Pose;
     Entity->MeshHandle = Spawn.MeshHandle;
-    Entity->Params = Spawn.Params;
+    Entity->MaterialParams = Spawn.Params;
     Entity->AnimationHandle = ASSET_HANDLE_NONE;
+
+    return StorageIndex;
+}
+
+internal uint32 CopyEntity(entity_storage *Storage, uint32 SourceIndex)
+{
+    entity *Source = GetEntity(Storage, SourceIndex);
+
+    if (!Source || Storage->Count >= Storage->Capacity)
+    {
+        return ENTITY_STORAGE_NONE;
+    }
+
+    uint32 StorageIndex = Storage->Count++;
+    entity *Copy = &Storage->Entities[StorageIndex];
+
+    *Copy = *Source;
+
+    Copy->StorageIndex = StorageIndex;
+    Copy->Id = 0;
 
     return StorageIndex;
 }

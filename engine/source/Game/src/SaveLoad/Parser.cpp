@@ -310,12 +310,12 @@ internal bool32 ReadEntity(file_data File, asset_store* Assets, entity* Entity, 
 
     int32 Id = 0;
     *Entity = {};
-    Entity->Pose = TransformIdentity();
+    Entity->Transform = TransformIdentity();
 
     bool32 Ok = ReadWord(&Reader, "Entity") != 0 &&
         ReadValueInt(&Reader, &Id) != 0 &&
         ReadWord(&Reader, "Position") != 0 && ReadPunct(&Reader, ':') != 0 &&
-        ReadVector3(&Reader, &Entity->Pose.Position) != 0 &&
+        ReadVector3(&Reader, &Entity->Transform.Position) != 0 &&
         ReadWord(&Reader, "Type") != 0 && ReadPunct(&Reader, ':') != 0 &&
         ReadEntityType(&Reader, &Entity->Type) != 0 &&
         ReadWord(&Reader, "Mesh") != 0 && ReadPunct(&Reader, ':') != 0 &&

@@ -50,7 +50,7 @@ internal void DebugUI(game_memory *Memory, game_state *GameState)
 	if (GameState->AssetImportStatus)
 	{
 		const char *Status = GameState->AssetImportStatus > 0 ? "Assets reloaded" : "Import failed. See console.";
-		rect2 StatusLine = ScreenRect(UI, Place(Import.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, 20.0f)));
+		rect2 StatusLine = DPICorrection(UI, Place(Import.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, 20.0f)));
 		DrawText(UI->Cmd, &UI->Font, Status, Vector2(StatusLine.Min.X, StatusLine.Max.Y),
 		         18.0f * UI->DpiRatio, Vector4(1, 1, 1, 1));
 	}

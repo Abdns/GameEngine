@@ -3,7 +3,9 @@
 #include "Types.h"
 #include "EngineMath.h"
 #include "RenderDescription.h"
+
 #define ENTITY_STORAGE_NONE 0
+#define ENTITY_MAX_NAME 32
 
 #define ENTITY_TYPES(X) \
     X(Null)             \
@@ -30,7 +32,6 @@ enum entity_flag
     EntityFlag_Visible   = 0x1,
 };
 
-#define ENTITY_MAX_NAME 32
 
 struct entity
 {
@@ -43,7 +44,7 @@ struct entity
     transform   Pose;
 
     uint32      MeshHandle;
-    material_params Params;
+    material_params MaterialParams;
 
     uint32      AnimationHandle;
     real32      AnimationTime;

@@ -183,7 +183,7 @@ inline void PrepareMeshSortKeys(render_commands *Commands, const material *Mater
     for (uint32 Index = 0; Index < Commands->CommandCounts[Render_Mesh]; ++Index)
     {
         mesh_draw_item *Item = &Commands->MeshCommands[Index];
-        const material *Material = &Materials[Item->Command->Params.SharedMatIndex];
+        const material *Material = &Materials[Item->Command->Params.MatIndex];
 
         Item->SortKey = ((uint32)Material->Pipeline << 16) | PiplineStateHash(Material->PiplineState);
     }
@@ -328,7 +328,7 @@ inline void PushRenderRect(render_commands *Commands, Vector2 Min, Vector2 Max, 
 
 inline void PushRenderPosedMesh(render_commands *Commands, Matrix4 Transform, uint32 Mesh, material_params Params, void *PosedVertices)
 {
-    if (Params.SharedMatIndex >= CommandCapacity(Load_Material) || Params.TextureCount > MAX_MATERIAL_TEXTURES)
+    if (Params.MatIndex >= CommandCapacity(Load_Material) || Params.TextureCount > MAX_MATERIAL_TEXTURES)
     {
         Assert(!"Invalid mesh material parameters");
         return;

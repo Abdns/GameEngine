@@ -79,9 +79,9 @@ uint16 PiplineStateHash(pipline_state State)
 
 struct material_params
 {
-    uint32 SharedMatIndex;
-    Vector4 Color;
+    uint32 MatIndex;
 
+    Vector4 Color;
     uint32 TextureCount;
     uint32 TextureHandles[MAX_MATERIAL_TEXTURES];
 };

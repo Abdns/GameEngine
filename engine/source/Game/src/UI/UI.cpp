@@ -90,7 +90,7 @@ internal rect2 Place(rect2 Other, Vector2 Side, real32 Gap, Vector2 Size)
 	return rect2(Center - 0.5f * Size, Center + 0.5f * Size);
 }
 
-internal rect2 ScreenRect(ui_context *UI, rect2 Rect)
+internal rect2 DPICorrection(ui_context *UI, rect2 Rect)
 {
 	return rect2(Rect.Min * UI->DpiRatio, Rect.Max * UI->DpiRatio);
 }
@@ -127,7 +127,7 @@ internal ui_item Panel(ui_context *UI, rect2 After, Vector2 Side, real32 Gap, Ve
 	ui_item Item = {};
 	Item.Rect = Place(After, Side, Gap, Size);
 
-	rect2 rect = ScreenRect(UI, Item.Rect);
+	rect2 rect = DPICorrection(UI, Item.Rect);
 	PushRenderRect(UI->Cmd, rect.Min, rect.Max, UI->Style.PanelColor);
 
 	return Item;
@@ -138,8 +138,8 @@ internal ui_item Button(ui_context *UI, rect2 After, Vector2 Side, real32 Gap, V
 	ui_item Item = {};
 	Item.Rect = Place(After, Side, Gap, Size);
 
-	rect2 Full = ScreenRect(UI, Item.Rect);
-	rect2 rect = UI->Clipped ? ClipRect(Full, ScreenRect(UI, UI->Clip)) : Full;
+	rect2 Full = DPICorrection(UI, Item.Rect);
+	rect2 rect = UI->Clipped ? ClipRect(Full, DPICorrection(UI, UI->Clip)) : Full;
 	if (rect.Max.X <= rect.Min.X || rect.Max.Y <= rect.Min.Y)
 	{
 		return Item;
@@ -186,7 +186,7 @@ internal ui_item Button(ui_context *UI, rect2 After, Vector2 Side, real32 Gap, V
 
 internal ui_item BeginScrollList(ui_context *UI, rect2 Area)
 {
-	rect2 rect = ScreenRect(UI, Area);
+	rect2 rect = DPICorrection(UI, Area);
 
 	ui_interaction interaction = CheckUIInteraction(UI, rect);
 	if (interaction.Type != UIInteraction_None)

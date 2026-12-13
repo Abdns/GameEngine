@@ -34,7 +34,7 @@ internal uint32 AddMaterial(materials* Materials, material Material)
 internal material_params MatParams(uint32 Handle, const uint32 *TextureHandles, uint32 TextureCount, Vector4 Color)
 {
     material_params Params = {};
-    Params.SharedMatIndex = Handle;
+    Params.MatIndex = Handle;
     Assert(TextureCount <= MAX_MATERIAL_TEXTURES);
     Params.TextureCount = TextureCount;
     for (uint32 Index = 0; Index < TextureCount; ++Index)
