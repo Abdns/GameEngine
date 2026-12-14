@@ -34,14 +34,6 @@ struct game_input
 #endif
 };
 
-internal bool32 IsDebugMode(const game_input *Controls)
-{
-#if ENGINE_INTERNAL
-    return Controls->Debug;
-#else
-    return false;
-#endif
-}
 
 internal bool32 MouseAvailable(const game_mouse_input *Mouse)
 {

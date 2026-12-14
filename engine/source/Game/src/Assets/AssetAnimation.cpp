@@ -4,14 +4,14 @@
 
 // Sample a pose, build joint matrices, then skin mesh vertices on the CPU.
 
-internal void AssetSampleAnimation(asset_store *Store, uint32 AnimationHandle, real32 Time, transform *Pose)
+internal void AssetSampleAnimation(asset_store *Store, uint32 AnimationHandle, real32 Time, transform *Transform)
 {
     loaded_animation *Animation = &Store->Animations[AnimationHandle];
     loaded_skeleton *Skeleton = &Store->Skeletons[Animation->SkeletonHandle];
 
     for (uint32 JointIndex = 0; JointIndex < Skeleton->JointCount; ++JointIndex)
     {
-        Pose[JointIndex] = Skeleton->Joints[JointIndex].BindPose;
+        Transform[JointIndex] = Skeleton->Joints[JointIndex].BindPose;
     }
 
     for (uint32 ChannelIndex = 0; ChannelIndex < Animation->ChannelCount; ++ChannelIndex)
@@ -40,7 +40,7 @@ internal void AssetSampleAnimation(asset_store *Store, uint32 AnimationHandle, r
         real32 *VA = &Values[A * Width];
         real32 *VB = &Values[B * Width];
 
-        transform *Joint = &Pose[Channel->Joint];
+        transform *Joint = &Transform[Channel->Joint];
         switch ((enga_channel_path)Channel->Path)
         {
             case ChannelPath_Translation:
@@ -61,14 +61,14 @@ internal void AssetSampleAnimation(asset_store *Store, uint32 AnimationHandle, r
     }
 }
 
-internal void AssetSkinMatrices(asset_store *Store, uint32 SkeletonHandle, transform *Pose, Matrix4 *World, Matrix4 *Skin)
+internal void AssetSkinMatrices(asset_store *Store, uint32 SkeletonHandle, transform *Transform, Matrix4 *World, Matrix4 *Skin)
 {
     loaded_skeleton *Skeleton = &Store->Skeletons[SkeletonHandle];
 
     for (uint32 JointIndex = 0; JointIndex < Skeleton->JointCount; ++JointIndex)
     {
         loaded_joint *Joint = &Skeleton->Joints[JointIndex];
-        Matrix4 Local  = Mat4FromTransform(Pose[JointIndex]);
+        Matrix4 Local  = Mat4FromTransform(Transform[JointIndex]);
         uint32  Parent = Joint->Parent;
 
         World[JointIndex] = (Parent == ENGA_JOINT_NONE) ? Local : Mat4Multiply(World[Parent], Local);
@@ -85,12 +85,12 @@ internal enga_vertex *AssetPoseMesh(asset_store *Store, memory_arena *Arena, uin
     uint32 Skeleton   = Store->Animations[AnimationHandle].SkeletonHandle;
     uint32 JointCount = Store->Skeletons[Skeleton].JointCount;
 
-    transform *Pose  = PushArray(Arena, JointCount, transform);
+    transform *Transform  = PushArray(Arena, JointCount, transform);
     Matrix4   *World = PushArray(Arena, JointCount, Matrix4);
     Matrix4   *Skin  = PushArray(Arena, JointCount, Matrix4);
 
-    AssetSampleAnimation(Store, AnimationHandle, Time, Pose);
-    AssetSkinMatrices(Store, Skeleton, Pose, World, Skin);
+    AssetSampleAnimation(Store, AnimationHandle, Time, Transform);
+    AssetSkinMatrices(Store, Skeleton, Transform, World, Skin);
 
     uint32       VertexCount = Mesh->VertexCount;
     enga_vertex *Source      = Mesh->Vertices;

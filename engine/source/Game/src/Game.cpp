@@ -9,10 +9,10 @@
 #include "EntityStorage.cpp"
 #include "GameInput.cpp"
 #include "Camera.cpp"
+#include "Collider.cpp"
 #include "Material.cpp"
 #include "Text.cpp"
 #include "UI.cpp"
-#include "Picking.cpp"
 #include "Gizmo.cpp"
 
 struct game_state
@@ -26,15 +26,16 @@ struct game_state
     entity_storage Storage;
 
     camera Camera;
-
-    game_input    Controls;
-    ui_context    UI;
-    gizmo_context Gizmo;
+    game_input Controls;
 
     uint32 Hero;
 
-    uint8 debug;
 #if ENGINE_INTERNAL
+    uint8 debug;
+    uint8 builder;
+    ui_context    DebugUI;
+    gizmo_context Gizmo;
+
     int32 AssetImportStatus;
 #endif
 };
@@ -92,7 +93,7 @@ internal void PushEntitiesToRender(entity_storage *Storage, asset_store *Assets,
             PosedVertices = AssetPoseMesh(Assets, FrameArena, Entity->MeshHandle, Entity->AnimationHandle, Entity->AnimationTime);
         }
 
-        PushRenderPosedMesh(Commands, Mat4FromTransform(Entity->Pose), Entity->MeshHandle, Params, PosedVertices);
+        PushRenderPosedMesh(Commands, Mat4FromTransform(Entity->Transform), Entity->MeshHandle, Params, PosedVertices);
     }
 }
 
@@ -140,7 +141,7 @@ internal void UpdateHero(game_state* GameState, game_input* Input)
         Vector3 vec = Vector3(Input->MoveAxis.X, 0, -Input->MoveAxis.Z);
 
         entity *player = GetEntity(&GameState->Storage, GameState->Hero);
-        player->Pose.Position += vec * Input->dtForFrame * 4;
+        player->Transform.Position += vec * Input->dtForFrame * 4;
     }
 }
 
@@ -171,7 +172,7 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
 
     EntityStorageInit(&GameState->Storage, WorldArena, ENTITY_CAPACITY);
 
-    InitTools(GameState);    
+    InitDebugEditor(GameState);    
     InitCamera(&GameState->Camera, Vector3(0.0f, 4.0f, 4.0f), Vector3(-45.0f, 0.0f, 0.0f), DegToRad(75.0f));
     
     BuildTestScene(GameState);
@@ -199,13 +200,19 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
     game_input    *Controls = &GameState->Controls;
 
     BindInput(Controls, Input);
-    GameState->debug = (uint8)IsDebugMode(Controls);
+
+#if ENGINE_INTERNAL
+    GameState->debug = Controls->Debug;
+    GameState->builder = Controls->Debug;
+#endif
 
     UpdateHero(GameState, Controls);
     UpdateCamera(Camera, Controls);
 
+#if ENGINE_INTERNAL
     entity_highlight Highlight = {};
     UpdateDebugEditor(Memory, GameState, RenderCommands, &Highlight);
+#endif
 
     PushBindCamera(RenderCommands, CameraView(Camera), Camera->Position, Camera->FovY);
     AnimateEntities(&GameState->Storage, &GameState->Assets, Controls->dtForFrame);

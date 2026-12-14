@@ -12,6 +12,7 @@
     <Filter Include="engine\source\Game\src" />
     <Filter Include="engine\source\Game\src\Assets" />
     <Filter Include="engine\source\Game\src\Editor" />
+    <Filter Include="engine\source\Game\src\Physics" />
     <Filter Include="engine\source\Game\src\SaveLoad" />
     <Filter Include="engine\source\Game\src\UI" />
     <Filter Include="engine\source\Graphics" />
@@ -101,7 +102,7 @@
     <ClInclude Include="..\engine\source\Game\src\Editor\Gizmo.cpp">
       <Filter>engine\source\Game\src\Editor</Filter>
     </ClInclude>
-    <ClInclude Include="..\engine\source\Game\src\Editor\Picking.cpp">
+    <ClInclude Include="..\engine\source\Game\src\Editor\MapBuilder.cpp">
       <Filter>engine\source\Game\src\Editor</Filter>
     </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\Entity.cpp">
@@ -118,6 +119,9 @@
     </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\Material.cpp">
       <Filter>engine\source\Game\src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\Physics\Collider.cpp">
+      <Filter>engine\source\Game\src\Physics</Filter>
     </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\SaveLoad\Parser.cpp">
       <Filter>engine\source\Game\src\SaveLoad</Filter>

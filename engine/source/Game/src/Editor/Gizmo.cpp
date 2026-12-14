@@ -7,8 +7,8 @@
 #include "GameInput.cpp"
 #include "AssetStore.cpp"
 #include "Entity.cpp"
-#include "Picking.cpp"
 #include "Camera.cpp"
+#include "Collider.cpp"
 
 #define GIZMO_AXIS_COUNT 3
 
@@ -19,7 +19,7 @@ struct gizmo_style
     Vector4 Active;
     Vector4 Selected;
 
-    uint32  AxisMesh[GIZMO_AXIS_COUNT];
+    uint32  AxisMesh;
     Vector4 AxisColor[GIZMO_AXIS_COUNT];
 
     uint32 Material;
@@ -39,7 +39,7 @@ struct gizmo_context
     render_commands *Commands;
 };
 
-internal gizmo_style DefaultGizmoStyle(uint32 *AxisMeshes, uint32 Material)
+internal gizmo_style DefaultGizmoStyle(uint32 AxisMesh, uint32 Material)
 {
     gizmo_style Style = {};
 
@@ -52,17 +52,13 @@ internal gizmo_style DefaultGizmoStyle(uint32 *AxisMeshes, uint32 Material)
     Style.AxisColor[1] = Vector4(0.30f, 0.85f, 0.30f, 1.0f);
     Style.AxisColor[2] = Vector4(0.25f, 0.45f, 0.95f, 1.0f);
 
-    for (uint32 Axis = 0; Axis < GIZMO_AXIS_COUNT; ++Axis)
-    {
-        Style.AxisMesh[Axis] = AxisMeshes[Axis];
-    }
-
+    Style.AxisMesh = AxisMesh;
     Style.Material = Material;
 
     return Style;
 }
 
-internal void GizmoSelect(gizmo_context *Gizmo, uint32 StorageIndex)
+internal void GizmoUpadeSelectionState(gizmo_context *Gizmo, uint32 StorageIndex)
 {
     if (Gizmo->Selected == ENTITY_STORAGE_NONE && StorageIndex != ENTITY_STORAGE_NONE)
     {
@@ -97,6 +93,18 @@ internal Vector3 GizmoAxisDirection(uint32 AxisIndex)
     return Result;
 }
 
+internal Quaternion GizmoAxisRotation(uint32 AxisIndex)
+{
+    Quaternion Rotations[GIZMO_AXIS_COUNT] =
+    {
+        QuatIdentity(),
+        QuatFromAxisAngle(Vector3(0.0f, 0.0f, 1.0f), 0.5f * Pi32),
+        QuatFromAxisAngle(Vector3(0.0f, 1.0f, 0.0f), -0.5f * Pi32),
+    };
+
+    return Rotations[AxisIndex];
+}
+
 internal bool32 ClosestPointOnAxis(Vector3 Origin, Vector3 Direction, ray Ray, Vector3 *OutPoint)
 {
     Vector3 ToOrigin = Origin - Ray.Origin;
@@ -117,7 +125,7 @@ internal bool32 ClosestPointOnAxis(Vector3 Origin, Vector3 Direction, ray Ray, V
     return true;
 }
 
-internal bool32 GizmoRayHitsAxis(gizmo_context *Gizmo, asset_store *Assets, uint32 AxisIndex, Matrix4 Transform, ray PickRay)
+internal bool32 GizmoRayHitsAxis(gizmo_context *Gizmo, asset_store *Assets, Matrix4 Transform, ray PickRay)
 {
     Matrix4 ToLocal = Mat4InverseRigid(Transform);
 
@@ -125,7 +133,7 @@ internal bool32 GizmoRayHitsAxis(gizmo_context *Gizmo, asset_store *Assets, uint
     LocalRay.Origin    = Mat4Transform(ToLocal, PickRay.Origin, 1.0f);
     LocalRay.Direction = Mat4Transform(ToLocal, PickRay.Direction, 0.0f);
 
-    loaded_mesh *Mesh = &Assets->Meshes[Gizmo->Style.AxisMesh[AxisIndex]];
+    loaded_mesh *Mesh = &Assets->Meshes[Gizmo->Style.AxisMesh];
 
     real32 Distance;
     return RayIntersectsMesh(Mesh, LocalRay, &Distance);
@@ -138,14 +146,13 @@ internal bool32 Axis(gizmo_context *Gizmo, asset_store *Assets, ray PickRay, Vec
         return false;
     }
 
-    Matrix4 Transform = Mat4Rigid(*Position, QuatIdentity());
-
     bool32 Moved = false;
 
     for (uint32 AxisIndex = 0; AxisIndex < GIZMO_AXIS_COUNT; ++AxisIndex)
     {
         uint32  ID        = AxisIndex + 1;
         Vector3 Direction = GizmoAxisDirection(AxisIndex);
+        Matrix4 Transform = Mat4Rigid(*Position, GizmoAxisRotation(AxisIndex));
 
         if (Gizmo->Active == ID)
         {
@@ -163,7 +170,7 @@ internal bool32 Axis(gizmo_context *Gizmo, asset_store *Assets, ray PickRay, Vec
                 Gizmo->Active = 0;
             }
         }
-        else if (!Gizmo->Active && MouseAvailable(Gizmo->Mouse) && GizmoRayHitsAxis(Gizmo, Assets, AxisIndex, Transform, PickRay))
+        else if (!Gizmo->Active && MouseAvailable(Gizmo->Mouse) && GizmoRayHitsAxis(Gizmo, Assets, Transform, PickRay))
         {
             Gizmo->Hot             = ID;
             Gizmo->Mouse->Consumed = true;
@@ -182,14 +189,13 @@ internal bool32 Axis(gizmo_context *Gizmo, asset_store *Assets, ray PickRay, Vec
         material_params Params = {};
         Params.MatIndex = Gizmo->Style.Material;
         Params.Color = GizmoAxisColor(Gizmo, ID, AxisIndex);
-        PushRenderMesh(Gizmo->Commands, Transform, Gizmo->Style.AxisMesh[AxisIndex], Params);
+        PushRenderMesh(Gizmo->Commands, Transform, Gizmo->Style.AxisMesh, Params);
     }
 
     return Moved;
 }
 
-internal void UpdateGizmo(gizmo_context *Gizmo, game_mouse_input *Mouse, asset_store *Assets,
-                          Vector3 *SelectedPosition, ray PickRay, render_commands *Commands)
+internal void UpdateGizmo(gizmo_context *Gizmo, game_mouse_input *Mouse, asset_store *Assets, Vector3 *SelectedPosition, ray PickRay, render_commands *Commands)
 {
     Gizmo->Hot = 0;
     Gizmo->Mouse = Mouse;

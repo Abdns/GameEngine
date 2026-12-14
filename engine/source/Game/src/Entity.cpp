@@ -41,7 +41,7 @@ struct entity
     entity_type Type;
     uint32      Flags;
 
-    transform   Pose;
+    transform   Transform;
 
     uint32      MeshHandle;
     material_params MaterialParams;

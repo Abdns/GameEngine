@@ -23,7 +23,7 @@
     <NMakeCleanCommandLine>if exist "$(ProjectDir)..\build" rd /s /q "$(ProjectDir)..\build"</NMakeCleanCommandLine>
     <NMakeOutput>$(ProjectDir)..\build\Engine.exe</NMakeOutput>
     <NMakePreprocessorDefinitions>ENGINE_INTERNAL=1;ENGINE_SLOW=1;ENGINE_WIN32=1;VK_USE_PLATFORM_WIN32_KHR;UNICODE;_UNICODE;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
-    <NMakeIncludeSearchPath>$(ProjectDir)..\engine\source;$(ProjectDir)..\engine\source\Core;$(ProjectDir)..\engine\source\Assets;$(ProjectDir)..\AssetBuilder;$(ProjectDir)..\engine\source\Game\src;$(ProjectDir)..\engine\source\Platform\PlatformApi;$(ProjectDir)..\engine\source\Game\src\Assets;$(ProjectDir)..\engine\source\Platform\win32\include;$(ProjectDir)..\engine\source\Platform\win32\src;$(ProjectDir)..\engine\source\Graphics\Vulkan;$(ProjectDir)..\engine\source\Game\src\Editor;$(ProjectDir)..\engine\source\Game\src\UI;$(VULKAN_SDK)\Include;$(VC_IncludePath);$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\um;$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\shared;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
+    <NMakeIncludeSearchPath>$(ProjectDir)..\engine\source;$(ProjectDir)..\engine\source\Core;$(ProjectDir)..\engine\source\Assets;$(ProjectDir)..\AssetBuilder;$(ProjectDir)..\engine\source\Game\src;$(ProjectDir)..\engine\source\Platform\PlatformApi;$(ProjectDir)..\engine\source\Game\src\Assets;$(ProjectDir)..\engine\source\Platform\win32\include;$(ProjectDir)..\engine\source\Platform\win32\src;$(ProjectDir)..\engine\source\Graphics\Vulkan;$(ProjectDir)..\engine\source\Game\src\Editor;$(ProjectDir)..\engine\source\Game\src\UI;$(ProjectDir)..\engine\source\Game\src\Physics;$(VULKAN_SDK)\Include;$(VC_IncludePath);$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\um;$(WindowsSdkDir_10)Include\$(TargetPlatformVersion)\shared;$(NMakeIncludeSearchPath)</NMakeIncludeSearchPath>
     <LocalDebuggerCommand>$(ProjectDir)..\build\Engine.exe</LocalDebuggerCommand>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)..\build</LocalDebuggerWorkingDirectory>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
@@ -56,12 +56,13 @@
     <ClInclude Include="..\engine\source\Game\src\Editor\DebugEditor.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Editor\EditorUI.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Editor\Gizmo.cpp" />
-    <ClInclude Include="..\engine\source\Game\src\Editor\Picking.cpp" />
+    <ClInclude Include="..\engine\source\Game\src\Editor\MapBuilder.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Entity.cpp" />
     <ClInclude Include="..\engine\source\Game\src\EntityStorage.cpp" />
     <ClCompile Include="..\engine\source\Game\src\Game.cpp" />
     <ClInclude Include="..\engine\source\Game\src\GameInput.cpp" />
     <ClInclude Include="..\engine\source\Game\src\Material.cpp" />
+    <ClInclude Include="..\engine\source\Game\src\Physics\Collider.cpp" />
     <ClInclude Include="..\engine\source\Game\src\SaveLoad\Parser.cpp" />
     <ClInclude Include="..\engine\source\Game\src\SaveLoad\SaveLoad.cpp" />
     <ClInclude Include="..\engine\source\Game\src\UI\Text.cpp" />

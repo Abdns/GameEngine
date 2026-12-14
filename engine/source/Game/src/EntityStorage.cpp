@@ -18,7 +18,7 @@ struct entity_storage
 struct entity_spawn
 {
     entity_type     Type;
-    transform       Pose;
+    transform       Transform;
     uint32          MeshHandle;
     material_params Params;
     char* Name = 0;
@@ -66,7 +66,7 @@ internal uint32 AddEntity(entity_storage *Storage, const entity_spawn &Spawn)
     Entity->StorageIndex = StorageIndex;
     Entity->Type = Spawn.Type;
     Entity->Flags = EntityFlag_Visible;
-    Entity->Pose = Spawn.Pose;
+    Entity->Transform = Spawn.Transform;
     Entity->MeshHandle = Spawn.MeshHandle;
     Entity->MaterialParams = Spawn.Params;
     Entity->AnimationHandle = ASSET_HANDLE_NONE;

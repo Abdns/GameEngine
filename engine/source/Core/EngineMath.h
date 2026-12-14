@@ -585,29 +585,4 @@ inline bool32 Rect3Contains(rectangle3 Rect, Vector3 P)
             P.Z >= Rect.Min.Z && P.Z <= Rect.Max.Z);
 }
 
-// =============================================================================
-// Ray
-// =============================================================================
-
-struct ray
-{
-    Vector3 Origin;
-    Vector3 Direction;
-};
-
-inline ray RayFromScreen(real32 MouseX, real32 MouseY, real32 ViewportWidth, real32 ViewportHeight, real32 FovYRadians, Vector3 CameraPosition, Vector3 CameraRight, Vector3 CameraUp, Vector3 CameraForward)
-{
-    real32 NdcX = 2.0f * (MouseX + 0.5f) / ViewportWidth  - 1.0f;
-    real32 NdcY = 1.0f - 2.0f * (MouseY + 0.5f) / ViewportHeight;
-
-    real32 TanHalf = tanf(FovYRadians * 0.5f);
-    real32 Aspect  = ViewportWidth / ViewportHeight;
-
-    ray Result;
-    Result.Origin    = CameraPosition;
-    Result.Direction = Normalize(CameraRight * (NdcX * TanHalf * Aspect) + CameraUp * (NdcY * TanHalf) + CameraForward);
-
-    return Result;
-}
-
 #endif

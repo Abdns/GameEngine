@@ -7,17 +7,15 @@
 
 internal void DebugUI(game_memory *Memory, game_state *GameState)
 {
-	ui_context *UI = &GameState->UI;
+	ui_context     *UI      = &GameState->DebugUI;
+	entity_storage *Storage = &GameState->Storage;
+	gizmo_context  *Gizmo   = &GameState->Gizmo;
 
 	real32 ListWidth = 250.0f;
-	rect2 ListArea = rect2(Vector2(20.0f, 20.0f), Vector2(20.0f + ListWidth, 150.0f));
-
-	entity_storage *Storage = &GameState->Storage;
-
 	real32 RowHeight = 24.0f;
+	rect2  ListArea  = rect2(Vector2(20.0f, 20.0f), Vector2(20.0f + ListWidth, 150.0f));
 
 	ui_item Row = BeginScrollList(UI, ListArea);
-
 	for (uint32 Index = 1; Index < Storage->Count; ++Index)
 	{
 		if (Storage->Entities[Index].Type == Entity_Null)
@@ -32,11 +30,12 @@ internal void DebugUI(game_memory *Memory, game_state *GameState)
 			snprintf(DefaultName, sizeof(DefaultName), "Entity %u", Index);
 			Name = DefaultName;
 		}
-		bool32 Selected = (GameState->Gizmo.Selected == Index);
+
+		bool32 Selected = (Gizmo->Selected == Index);
 		Row = Button(UI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), Selected, Name);
 		if (Row.Clicked)
 		{
-			GameState->Gizmo.Selected = Selected ? ENTITY_STORAGE_NONE : Index;
+			Gizmo->Selected = Selected ? ENTITY_STORAGE_NONE : Index;
 		}
 	}
 	EndScrollList(UI);
@@ -47,6 +46,7 @@ internal void DebugUI(game_memory *Memory, game_state *GameState)
 	{
 		GameState->AssetImportStatus = RebuildGameAssets(Memory, GameState, UI->Cmd) ? 1 : -1;
 	}
+
 	if (GameState->AssetImportStatus)
 	{
 		const char *Status = GameState->AssetImportStatus > 0 ? "Assets reloaded" : "Import failed. See console.";
@@ -59,10 +59,10 @@ internal void DebugUI(game_memory *Memory, game_state *GameState)
 
 internal void BuildUI(game_memory* Memory, game_state* GameState)
 {
-	ui_context* UI = &GameState->UI;
+	ui_context* DebugUI = &GameState->DebugUI;
 	entity_storage* Storage = &GameState->Storage;
 
-	Vector2 CornerAnchor = Vector2(UI->ScreenSize.X - 20.0f, 20.0f);
+	Vector2 CornerAnchor = Vector2(DebugUI->ScreenSize.X - 20.0f, 20.0f);
 
 	real32 ListWidth = 250.0f;
 	real32 ListHeight = 150.0f;
@@ -70,12 +70,12 @@ internal void BuildUI(game_memory* Memory, game_state* GameState)
 
 	real32 RowHeight = 24.0f;
 
-	ui_item Row = BeginScrollList(UI, ListArea);
+	ui_item Row = BeginScrollList(DebugUI, ListArea);
 
-	Row = Button(UI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), 1, "Name");
+	Row = Button(DebugUI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), 1, "Name");
 	ui_item First = Row;
-	Row = Button(UI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), 1, "Name2");
-	EndScrollList(UI);
+	Row = Button(DebugUI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), 1, "Name2");
+	EndScrollList(DebugUI);
 
-	Button(UI, First.Rect, Side_Left, 8.0f, Vector2(ListWidth, RowHeight), 1, "Name3");
+	Button(DebugUI, First.Rect, Side_Left, 8.0f, Vector2(ListWidth, RowHeight), 1, "Name3");
 }

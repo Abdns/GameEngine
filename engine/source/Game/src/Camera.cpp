@@ -30,8 +30,7 @@ internal Matrix4 CameraRotation(camera *Camera)
 {
     // World Y, then local X, then local Z. Angles exposed to callers are degrees.
     Vector3 R = Camera->RotationDegrees;
-    return Mat4Multiply(Mat4RotationY(DegToRad(R.Y)),
-                        Mat4Multiply(Mat4RotationX(DegToRad(R.X)), Mat4RotationZ(DegToRad(R.Z))));
+    return Mat4Multiply(Mat4RotationY(DegToRad(R.Y)), Mat4Multiply(Mat4RotationX(DegToRad(R.X)), Mat4RotationZ(DegToRad(R.Z))));
 }
 
 internal camera_basis GetCameraBasis(camera *Camera)
@@ -54,16 +53,10 @@ internal Matrix4 CameraView(camera *Camera)
     return Mat4InverseRigid(Transform);
 }
 
-internal ray CameraRayFromScreen(camera *Camera, real32 MouseX, real32 MouseY, real32 ViewportWidth, real32 ViewportHeight)
-{
-    camera_basis Basis = GetCameraBasis(Camera);
-
-    return RayFromScreen(MouseX, MouseY, ViewportWidth, ViewportHeight, Camera->FovY, Camera->Position, Basis.Right, Basis.Up, Basis.Forward);
-}
 
 internal void UpdateCamera(camera *Camera, game_input *Controls)
 {
-    if (IsDebugMode(Controls) && Controls->Mouse.LookDown)
+    if (Controls->Debug && Controls->Mouse.LookDown)
     {
         real32 Sensitivity = 0.003f * (180.0f / Pi32);
         Camera->RotationDegrees.Y -= Controls->Mouse.Delta.X * Sensitivity;
