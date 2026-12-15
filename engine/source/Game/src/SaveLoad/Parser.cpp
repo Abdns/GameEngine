@@ -304,6 +304,28 @@ internal bool32 ReadAssetHandle(reader* Reader, asset* Assets, uint32 Count, uin
     return true;
 }
 
+internal bool32 ReadName(reader* Reader, char* Out, uint32 Size)
+{
+    token Token = GetToken(Reader);
+    if (Token.Kind != Atom)
+    {
+        return TokenError(Reader, Token, "expected name");
+    }
+
+    if (Token.Length >= Size)
+    {
+        return TokenError(Reader, Token, "name too long");
+    }
+
+    for (uint32 Index = 0; Index < Token.Length; ++Index)
+    {
+        Out[Index] = Token.Text[Index];
+    }
+    Out[Token.Length] = 0;
+
+    return true;
+}
+
 internal bool32 ReadEntity(file_data File, asset_store* Assets, entity* Entity, uint32* TextureHandle)
 {
     reader Reader = { (char*)File.Data, File.Size, 0, 0, 0 };
@@ -329,4 +351,21 @@ internal bool32 ReadEntity(file_data File, asset_store* Assets, entity* Entity, 
     }
 
     return Ok;
+}
+
+internal bool32 ReadPrefab(file_data File, asset_store* Assets, entity* Entity, uint32* TextureHandle)
+{
+    reader Reader = { (char*)File.Data, File.Size, 0, 0, 0 };
+
+    *Entity = {};
+    Entity->Transform = TransformIdentity();
+
+    return ReadWord(&Reader, "Prefab") != 0 &&
+        ReadName(&Reader, Entity->Name, ENTITY_MAX_NAME) != 0 &&
+        ReadWord(&Reader, "Type") != 0 && ReadPunct(&Reader, ':') != 0 &&
+        ReadEntityType(&Reader, &Entity->Type) != 0 &&
+        ReadWord(&Reader, "Mesh") != 0 && ReadPunct(&Reader, ':') != 0 &&
+        ReadAssetHandle(&Reader, Assets->Meshes, Assets->MeshCount, &Entity->MeshHandle) != 0 &&
+        ReadWord(&Reader, "Texture") != 0 && ReadPunct(&Reader, ':') != 0 &&
+        ReadAssetHandle(&Reader, Assets->Textures, Assets->TextureCount, TextureHandle) != 0;
 }

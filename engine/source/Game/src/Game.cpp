@@ -13,7 +13,6 @@
 #include "Material.cpp"
 #include "Text.cpp"
 #include "UI.cpp"
-#include "Gizmo.cpp"
 
 struct game_state
 {
@@ -29,15 +28,6 @@ struct game_state
     game_input Controls;
 
     uint32 Hero;
-
-#if ENGINE_INTERNAL
-    uint8 debug;
-    uint8 builder;
-    ui_context    DebugUI;
-    gizmo_context Gizmo;
-
-    int32 AssetImportStatus;
-#endif
 };
 
 #include "AssetImport.cpp"
@@ -136,7 +126,7 @@ internal void BuildHero(game_state* GameState)
 
 internal void UpdateHero(game_state* GameState, game_input* Input)
 {
-    if (!GameState->debug)
+    if (!Input->Debug)
     {
         Vector3 vec = Vector3(Input->MoveAxis.X, 0, -Input->MoveAxis.Z);
 
@@ -172,13 +162,16 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
 
     EntityStorageInit(&GameState->Storage, WorldArena, ENTITY_CAPACITY);
 
-    InitDebugEditor(GameState);    
+#if ENGINE_INTERNAL
+    InitDebugEditor(Memory, GameState);
+#endif
     InitCamera(&GameState->Camera, Vector3(0.0f, 4.0f, 4.0f), Vector3(-45.0f, 0.0f, 0.0f), DegToRad(75.0f));
     
     BuildTestScene(GameState);
     BuildHero(GameState);
     PushMaterialsToRender(GameState->Materials, RenderCommands);
 
+    ReadPrefabs(Memory);
     LoadEntity(Memory, 1);
 }
 
@@ -200,11 +193,6 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
     game_input    *Controls = &GameState->Controls;
 
     BindInput(Controls, Input);
-
-#if ENGINE_INTERNAL
-    GameState->debug = Controls->Debug;
-    GameState->builder = Controls->Debug;
-#endif
 
     UpdateHero(GameState, Controls);
     UpdateCamera(Camera, Controls);

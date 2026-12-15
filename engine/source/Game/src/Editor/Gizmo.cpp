@@ -11,6 +11,7 @@
 #include "Collider.cpp"
 
 #define GIZMO_AXIS_COUNT 3
+#define GIZMO_AXIS_NONE  0xFFFFFFFF
 
 struct gizmo_style
 {
@@ -29,9 +30,8 @@ struct gizmo_context
 {
     game_mouse_input *Mouse;
 
-    uint32 Hot;
-    uint32 Active;
-    uint32 Selected;
+    uint32 HotAxis;
+    uint32 ActiveAxis;
 
     Vector3 GrabOffset;
 
@@ -58,26 +58,14 @@ internal gizmo_style DefaultGizmoStyle(uint32 AxisMesh, uint32 Material)
     return Style;
 }
 
-internal void GizmoUpadeSelectionState(gizmo_context *Gizmo, uint32 StorageIndex)
+internal Vector4 GizmoUpdateAxisColor(gizmo_context *Gizmo, uint32 AxisIndex)
 {
-    if (Gizmo->Selected == ENTITY_STORAGE_NONE && StorageIndex != ENTITY_STORAGE_NONE)
-    {
-        Gizmo->Selected = StorageIndex;
-    }
-    else if (Gizmo->Selected != ENTITY_STORAGE_NONE)
-    {
-        Gizmo->Selected = ENTITY_STORAGE_NONE;
-    }
-}
-
-internal Vector4 GizmoAxisColor(gizmo_context *Gizmo, uint32 ID, uint32 AxisIndex)
-{
-    if (Gizmo->Active == ID)
+    if (Gizmo->ActiveAxis == AxisIndex)
     {
         return Gizmo->Style.Active;
     }
 
-    if (Gizmo->Hot == ID)
+    if (Gizmo->HotAxis == AxisIndex)
     {
         return Gizmo->Style.Hot;
     }
@@ -105,7 +93,7 @@ internal Quaternion GizmoAxisRotation(uint32 AxisIndex)
     return Rotations[AxisIndex];
 }
 
-internal bool32 ClosestPointOnAxis(Vector3 Origin, Vector3 Direction, ray Ray, Vector3 *OutPoint)
+internal bool32 ClosestPointOnAxis(Vector3 Origin, Vector3 Direction, ray Ray, Vector3 *PointOnAxis)
 {
     Vector3 ToOrigin = Origin - Ray.Origin;
 
@@ -120,41 +108,34 @@ internal bool32 ClosestPointOnAxis(Vector3 Origin, Vector3 Direction, ray Ray, V
     real32 OnAxis = Dot(Direction, ToOrigin);
     real32 OnRay  = Dot(Ray.Direction, ToOrigin);
 
-    *OutPoint = Origin + ((Along * OnRay - OnAxis) / Denom) * Direction;
+    *PointOnAxis = Origin + ((Along * OnRay - OnAxis) / Denom) * Direction;
 
     return true;
 }
 
-internal bool32 GizmoRayHitsAxis(gizmo_context *Gizmo, asset_store *Assets, Matrix4 Transform, ray PickRay)
+internal bool32 GizmoRayHitsAxis(gizmo_context *Gizmo, asset_store *Assets, Vector3 Position, Quaternion Rotation, ray PickRay)
 {
-    Matrix4 ToLocal = Mat4InverseRigid(Transform);
-
     ray LocalRay;
-    LocalRay.Origin    = Mat4Transform(ToLocal, PickRay.Origin, 1.0f);
-    LocalRay.Direction = Mat4Transform(ToLocal, PickRay.Direction, 0.0f);
+    LocalRay.Origin    = QuatInverseRotate(Rotation, PickRay.Origin - Position);
+    LocalRay.Direction = QuatInverseRotate(Rotation, PickRay.Direction);
 
     loaded_mesh *Mesh = &Assets->Meshes[Gizmo->Style.AxisMesh];
 
     real32 Distance;
+
     return RayIntersectsMesh(Mesh, LocalRay, &Distance);
 }
 
 internal bool32 Axis(gizmo_context *Gizmo, asset_store *Assets, ray PickRay, Vector3 *Position)
 {
-    if (Gizmo->Selected == ENTITY_STORAGE_NONE)
-    {
-        return false;
-    }
-
     bool32 Moved = false;
 
     for (uint32 AxisIndex = 0; AxisIndex < GIZMO_AXIS_COUNT; ++AxisIndex)
     {
-        uint32  ID        = AxisIndex + 1;
-        Vector3 Direction = GizmoAxisDirection(AxisIndex);
-        Matrix4 Transform = Mat4Rigid(*Position, GizmoAxisRotation(AxisIndex));
+        Vector3    Direction = GizmoAxisDirection(AxisIndex);
+        Quaternion Rotation  = GizmoAxisRotation(AxisIndex);
 
-        if (Gizmo->Active == ID)
+        if (Gizmo->ActiveAxis == AxisIndex)
         {
             Gizmo->Mouse->Consumed = true;
 
@@ -167,12 +148,12 @@ internal bool32 Axis(gizmo_context *Gizmo, asset_store *Assets, ray PickRay, Vec
 
             if (Gizmo->Mouse->Released)
             {
-                Gizmo->Active = 0;
+                Gizmo->ActiveAxis = GIZMO_AXIS_NONE;
             }
         }
-        else if (!Gizmo->Active && MouseAvailable(Gizmo->Mouse) && GizmoRayHitsAxis(Gizmo, Assets, Transform, PickRay))
+        else if (Gizmo->ActiveAxis == GIZMO_AXIS_NONE && MouseAvailable(Gizmo->Mouse) && GizmoRayHitsAxis(Gizmo, Assets, *Position, Rotation, PickRay))
         {
-            Gizmo->Hot             = ID;
+            Gizmo->HotAxis         = AxisIndex;
             Gizmo->Mouse->Consumed = true;
 
             if (Gizmo->Mouse->Pressed)
@@ -180,15 +161,16 @@ internal bool32 Axis(gizmo_context *Gizmo, asset_store *Assets, ray PickRay, Vec
                 Vector3 OnAxis;
                 if (ClosestPointOnAxis(*Position, Direction, PickRay, &OnAxis))
                 {
-                    Gizmo->Active     = ID;
+                    Gizmo->ActiveAxis = AxisIndex;
                     Gizmo->GrabOffset = *Position - OnAxis;
                 }
             }
         }
 
+        Matrix4 Transform = Mat4Rigid(*Position, Rotation);
         material_params Params = {};
         Params.MatIndex = Gizmo->Style.Material;
-        Params.Color = GizmoAxisColor(Gizmo, ID, AxisIndex);
+        Params.Color = GizmoUpdateAxisColor(Gizmo, AxisIndex);
         PushRenderMesh(Gizmo->Commands, Transform, Gizmo->Style.AxisMesh, Params);
     }
 
@@ -197,12 +179,12 @@ internal bool32 Axis(gizmo_context *Gizmo, asset_store *Assets, ray PickRay, Vec
 
 internal void UpdateGizmo(gizmo_context *Gizmo, game_mouse_input *Mouse, asset_store *Assets, Vector3 *SelectedPosition, ray PickRay, render_commands *Commands)
 {
-    Gizmo->Hot = 0;
+    Gizmo->HotAxis = GIZMO_AXIS_NONE;
     Gizmo->Mouse = Mouse;
     Gizmo->Commands = Commands;
     if (SelectedPosition)
     {
         Axis(Gizmo, Assets, PickRay, SelectedPosition);
     }
-    if (!Mouse->Down) Gizmo->Active = 0;
+    if (!Mouse->Down) Gizmo->ActiveAxis = GIZMO_AXIS_NONE;
 }

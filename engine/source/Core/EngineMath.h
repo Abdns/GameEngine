@@ -255,9 +255,9 @@ inline Vector3 QuatRotate(Quaternion Q, Vector3 V)
     return V + Q.W * Twice + Cross(Axis, Twice);
 }
 
-inline Vector3 QuatInverseRotate(Quaternion Q, Vector3 V)
+inline Vector3 QuatInverseRotate(Quaternion Rotation, Vector3 Vector)
 {
-    return QuatRotate(QuatConjugate(Q), V);
+    return QuatRotate(QuatConjugate(Rotation), Vector);
 }
 
 inline Quaternion QuatIntegrate(Quaternion Q, Vector3 AngularVelocity, real32 dt)

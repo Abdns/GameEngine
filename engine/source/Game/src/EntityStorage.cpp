@@ -8,11 +8,16 @@
 #include "AssetStore.cpp"
 #include "Material.cpp"
 
+#define MAX_PREFABS 64
+
 struct entity_storage
 {
     uint32  Count;
     uint32  Capacity;
     entity *Entities;
+
+    uint32 PrefabCount;
+    entity Prefabs[MAX_PREFABS];
 };
 
 struct entity_spawn

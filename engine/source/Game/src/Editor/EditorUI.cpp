@@ -5,11 +5,9 @@
 #include "RenderCommands.h"
 #include <stdio.h>
 
-internal void DebugUI(game_memory *Memory, game_state *GameState)
+internal void DebugUI(game_memory *Memory, game_state *GameState, ui_context *UI, uint32 *SelectedIndex, int32 *AssetImportStatus)
 {
-	ui_context     *UI      = &GameState->DebugUI;
 	entity_storage *Storage = &GameState->Storage;
-	gizmo_context  *Gizmo   = &GameState->Gizmo;
 
 	real32 ListWidth = 250.0f;
 	real32 RowHeight = 24.0f;
@@ -31,11 +29,11 @@ internal void DebugUI(game_memory *Memory, game_state *GameState)
 			Name = DefaultName;
 		}
 
-		bool32 Selected = (Gizmo->Selected == Index);
+		bool32 Selected = (*SelectedIndex == Index);
 		Row = Button(UI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), Selected, Name);
 		if (Row.Clicked)
 		{
-			Gizmo->Selected = Selected ? ENTITY_STORAGE_NONE : Index;
+			*SelectedIndex = Selected ? ENTITY_STORAGE_NONE : Index;
 		}
 	}
 	EndScrollList(UI);
@@ -44,12 +42,12 @@ internal void DebugUI(game_memory *Memory, game_state *GameState)
 	ui_item Import = Button(UI, ListArea, Side_Bottom, 8.0f, Vector2(ListWidth, 28.0f), false, "Rebuild assets");
 	if (Import.Clicked)
 	{
-		GameState->AssetImportStatus = RebuildGameAssets(Memory, GameState, UI->Cmd) ? 1 : -1;
+		*AssetImportStatus = RebuildGameAssets(Memory, GameState, UI->Cmd) ? 1 : -1;
 	}
 
-	if (GameState->AssetImportStatus)
+	if (*AssetImportStatus)
 	{
-		const char *Status = GameState->AssetImportStatus > 0 ? "Assets reloaded" : "Import failed. See console.";
+		const char *Status = *AssetImportStatus > 0 ? "Assets reloaded" : "Import failed. See console.";
 		rect2 StatusLine = DPICorrection(UI, Place(Import.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, 20.0f)));
 		DrawText(UI->Cmd, &UI->Font, Status, Vector2(StatusLine.Min.X, StatusLine.Max.Y),
 		         18.0f * UI->DpiRatio, Vector4(1, 1, 1, 1));
@@ -57,9 +55,8 @@ internal void DebugUI(game_memory *Memory, game_state *GameState)
 #endif
 }
 
-internal void BuildUI(game_memory* Memory, game_state* GameState)
+internal void BuildUI(game_memory* Memory, game_state* GameState, ui_context* DebugUI)
 {
-	ui_context* DebugUI = &GameState->DebugUI;
 	entity_storage* Storage = &GameState->Storage;
 
 	Vector2 CornerAnchor = Vector2(DebugUI->ScreenSize.X - 20.0f, 20.0f);

@@ -33,6 +33,9 @@ struct game_memory
     uint64 PermanentStorageSize;
     void*  PermanentStorage;
 
+    uint64 DebugStorageSize;
+    void*  DebugStorage;
+
     platform_read_entire_file*  PlatformReadEntireFile;
     platform_write_entire_file* PlatformWriteEntireFile;
     platform_free_file_memory*  PlatformFreeFileMemory;
