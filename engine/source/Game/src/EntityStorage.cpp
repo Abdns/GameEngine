@@ -14,6 +14,7 @@ struct entity_storage
 {
     uint32  Count;
     uint32  Capacity;
+    uint32  NextId;
     entity *Entities;
 
     uint32 PrefabCount;
@@ -33,6 +34,7 @@ internal void EntityStorageInit(entity_storage *Storage, memory_arena *Arena, ui
 {
     Storage->Capacity  = Capacity;
     Storage->Count     = 1;
+    Storage->NextId    = 1;
 
     Storage->Entities = PushArray(Arena, Capacity, entity);
 
@@ -69,6 +71,7 @@ internal uint32 AddEntity(entity_storage *Storage, const entity_spawn &Spawn)
     }
 
     Entity->StorageIndex = StorageIndex;
+    Entity->Id = Storage->NextId++;
     Entity->Type = Spawn.Type;
     Entity->Flags = EntityFlag_Visible;
     Entity->Transform = Spawn.Transform;
@@ -94,7 +97,7 @@ internal uint32 CopyEntity(entity_storage *Storage, uint32 SourceIndex)
     *Copy = *Source;
 
     Copy->StorageIndex = StorageIndex;
-    Copy->Id = 0;
+    Copy->Id = Storage->NextId++;
 
     return StorageIndex;
 }

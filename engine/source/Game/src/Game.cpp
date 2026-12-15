@@ -21,6 +21,7 @@ struct game_state
     memory_arena AssetArena;
 
     materials     *Materials;
+    uint32         EntityMaterial;
     asset_store    Assets;
     entity_storage Storage;
 
@@ -159,8 +160,11 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
     GameState->Materials = PushStruct(WorldArena, materials);
 
     InitMaterials(GameState->Materials);
+    GameState->EntityMaterial = LitMaterial(GameState->Materials);
 
     EntityStorageInit(&GameState->Storage, WorldArena, ENTITY_CAPACITY);
+    ReadPrefabs(Memory);
+    LoadGame(Memory);
 
 #if ENGINE_INTERNAL
     InitDebugEditor(Memory, GameState);
@@ -170,9 +174,6 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
     BuildTestScene(GameState);
     BuildHero(GameState);
     PushMaterialsToRender(GameState->Materials, RenderCommands);
-
-    ReadPrefabs(Memory);
-    LoadEntity(Memory, 1);
 }
 
 extern "C" __declspec(dllexport)
@@ -197,8 +198,8 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
     UpdateHero(GameState, Controls);
     UpdateCamera(Camera, Controls);
 
-#if ENGINE_INTERNAL
     entity_highlight Highlight = {};
+#if ENGINE_INTERNAL
     UpdateDebugEditor(Memory, GameState, RenderCommands, &Highlight);
 #endif
 

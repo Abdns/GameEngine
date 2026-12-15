@@ -1,3 +1,5 @@
+#include <stdio.h>
+
 enum
 {
     End = 0,
@@ -117,22 +119,15 @@ internal bool32 WriteBytes(writer* Writer, char* Text, uint32 Count)
     return true;
 }
 
-internal bool32 WriteWord(writer* Writer, char* Word)
+internal bool32 WriteText(writer* Writer, char* Text)
 {
     uint32 Length = 0;
-    while (Word[Length] != '\0')
+    while (Text[Length] != '\0')
     {
         ++Length;
     }
 
-    return (Writer->At == 0 || WriteBytes(Writer, "\n", 1) != 0) &&
-        WriteBytes(Writer, Word, Length) != 0 &&
-        WriteBytes(Writer, " ", 1) != 0;
-}
-
-internal bool32 WritePunct(writer* Writer, char Punctual)
-{
-    return WriteBytes(Writer, &Punctual, 1);
+    return WriteBytes(Writer, Text, Length);
 }
 
 internal bool32 ReadPunct(reader* Reader, char Punctual)
@@ -140,12 +135,12 @@ internal bool32 ReadPunct(reader* Reader, char Punctual)
     return RequireToken(Reader, Punctual, "unexpected punctuation");
 }
 
-internal bool32 ReadWord(reader* Reader, char* Word)
+internal bool32 ReadWord(reader* Reader, char* Text)
 {
-    return RequireToken(Reader, Atom, "unexpected word", Word);
+    return RequireToken(Reader, Atom, "unexpected word", Text);
 }
 
-internal bool32 ReadValueInt(reader* Reader, int32* Out)
+internal bool32 ReadValueInt(reader* Reader, int32* Integer)
 {
     token Token = GetToken(Reader);
 
@@ -181,12 +176,12 @@ internal bool32 ReadValueInt(reader* Reader, int32* Out)
     }
 
     int64 Signed = Negative ? -(int64)Number : (int64)Number;
-    *Out = (int32)Signed;
+    *Integer = (int32)Signed;
 
     return true;
 }
 
-internal bool32 ReadValueReal(reader* Reader, real32* Out)
+internal bool32 ReadValueReal(reader* Reader, real32* Real)
 {
     token Token = GetToken(Reader);
     if (Token.Kind != Atom || Token.Length == 0)
@@ -240,12 +235,12 @@ internal bool32 ReadValueReal(reader* Reader, real32* Out)
         return TokenError(Reader, Token, "expected digit");
     }
 
-    *Out = (real32)(Negative ? -Number : Number);
+    *Real = (real32)(Negative ? -Number : Number);
 
     return true;
 }
 
-internal bool32 ReadEntityType(reader* Reader, entity_type* Out)
+internal bool32 ReadEntityType(reader* Reader, entity_type* Type)
 {
     token Token = GetToken(Reader);
     if (Token.Kind != Atom)
@@ -257,7 +252,7 @@ internal bool32 ReadEntityType(reader* Reader, entity_type* Out)
     {
         if (TokenEquals(Token, EntityTypeNames[Index]))
         {
-            *Out = (entity_type)Index;
+            *Type = (entity_type)Index;
             return true;
         }
     }
@@ -265,17 +260,17 @@ internal bool32 ReadEntityType(reader* Reader, entity_type* Out)
     return TokenError(Reader, Token, "unknown entity type");
 }
 
-internal bool32 ReadVector3(reader* Reader, Vector3* Out)
+internal bool32 ReadVector3(reader* Reader, Vector3* Vector)
 {
     return ReadPunct(Reader, '(') != 0 &&
-        ReadValueReal(Reader, &Out->X) != 0 && ReadPunct(Reader, ',') != 0 &&
-        ReadValueReal(Reader, &Out->Y) != 0 && ReadPunct(Reader, ',') != 0 &&
-        ReadValueReal(Reader, &Out->Z) != 0 &&
+        ReadValueReal(Reader, &Vector->X) != 0 && ReadPunct(Reader, ',') != 0 &&
+        ReadValueReal(Reader, &Vector->Y) != 0 && ReadPunct(Reader, ',') != 0 &&
+        ReadValueReal(Reader, &Vector->Z) != 0 &&
         ReadPunct(Reader, ')') != 0;
 }
 
 template <typename asset>
-internal bool32 ReadAssetHandle(reader* Reader, asset* Assets, uint32 Count, uint32* Out)
+internal bool32 ReadAssetHandle(reader* Reader, asset* Assets, uint32 Count, uint32* Handle)
 {
     token Token = GetToken(Reader);
     if (Token.Kind != Atom)
@@ -295,8 +290,8 @@ internal bool32 ReadAssetHandle(reader* Reader, asset* Assets, uint32 Count, uin
     }
     Name[Token.Length] = 0;
 
-    *Out = AssetHandleByName(Assets, Count, Name);
-    if (*Out == ASSET_HANDLE_NONE)
+    *Handle = AssetHandleByName(Assets, Count, Name);
+    if (*Handle == ASSET_HANDLE_NONE)
     {
         return TokenError(Reader, Token, "unknown asset");
     }
@@ -304,7 +299,7 @@ internal bool32 ReadAssetHandle(reader* Reader, asset* Assets, uint32 Count, uin
     return true;
 }
 
-internal bool32 ReadName(reader* Reader, char* Out, uint32 Size)
+internal bool32 ReadName(reader* Reader, char* Name, uint32 Size)
 {
     token Token = GetToken(Reader);
     if (Token.Kind != Atom)
@@ -319,14 +314,56 @@ internal bool32 ReadName(reader* Reader, char* Out, uint32 Size)
 
     for (uint32 Index = 0; Index < Token.Length; ++Index)
     {
-        Out[Index] = Token.Text[Index];
+        Name[Index] = Token.Text[Index];
     }
-    Out[Token.Length] = 0;
+    Name[Token.Length] = 0;
 
     return true;
 }
 
-internal bool32 ReadEntity(file_data File, asset_store* Assets, entity* Entity, uint32* TextureHandle)
+internal bool32 WriteWord(writer* Writer, char* Text)
+{
+    return (Writer->At == 0 || WriteText(Writer, "\n") != 0) && WriteText(Writer, Text) != 0;
+}
+
+internal bool32 WritePunct(writer* Writer, char Punctual)
+{
+    return WriteBytes(Writer, &Punctual, 1);
+}
+
+internal bool32 WriteValueInt(writer* Writer, int32 Integer)
+{
+    char Text[16];
+    snprintf(Text, sizeof(Text), " %d", Integer);
+
+    return WriteText(Writer, Text);
+}
+
+internal bool32 WriteVector3(writer* Writer, Vector3 Vector)
+{
+    char Text[128];
+    snprintf(Text, sizeof(Text), " (%f,%f,%f)", Vector.X, Vector.Y, Vector.Z);
+
+    return WriteText(Writer, Text);
+}
+
+internal bool32 WriteEntityType(writer* Writer, entity_type Type)
+{
+    return WriteText(Writer, " ") != 0 && WriteText(Writer, (char*)EntityTypeNames[Type]) != 0;
+}
+
+template <typename asset>
+internal bool32 WriteAssetName(writer* Writer, asset* Assets, uint32 Count, uint32 Handle)
+{
+    return Handle < Count && WriteText(Writer, " ") != 0 && WriteText(Writer, Assets[Handle].Name) != 0;
+}
+
+internal bool32 WriteName(writer* Writer, char* Name)
+{
+    return WriteText(Writer, " ") != 0 && WriteText(Writer, Name) != 0;
+}
+
+internal bool32 ParseEntity(file_data File, asset_store* Assets, entity* Entity, uint32* TextureHandle)
 {
     reader Reader = { (char*)File.Data, File.Size, 0, 0, 0 };
 
@@ -353,7 +390,7 @@ internal bool32 ReadEntity(file_data File, asset_store* Assets, entity* Entity, 
     return Ok;
 }
 
-internal bool32 ReadPrefab(file_data File, asset_store* Assets, entity* Entity, uint32* TextureHandle)
+internal bool32 ParsePrefab(file_data File, asset_store* Assets, entity* Entity, uint32* TextureHandle)
 {
     reader Reader = { (char*)File.Data, File.Size, 0, 0, 0 };
 
@@ -368,4 +405,30 @@ internal bool32 ReadPrefab(file_data File, asset_store* Assets, entity* Entity, 
         ReadAssetHandle(&Reader, Assets->Meshes, Assets->MeshCount, &Entity->MeshHandle) != 0 &&
         ReadWord(&Reader, "Texture") != 0 && ReadPunct(&Reader, ':') != 0 &&
         ReadAssetHandle(&Reader, Assets->Textures, Assets->TextureCount, TextureHandle) != 0;
+}
+
+internal bool32 WriteEntity(writer* Writer, asset_store* Assets, entity* Entity, uint32 TextureHandle)
+{
+    return WriteWord(Writer, "Entity") != 0 &&
+        WriteValueInt(Writer, (int32)Entity->Id) != 0 &&
+        WriteWord(Writer, "Position") != 0 && WritePunct(Writer, ':') != 0 &&
+        WriteVector3(Writer, Entity->Transform.Position) != 0 &&
+        WriteWord(Writer, "Type") != 0 && WritePunct(Writer, ':') != 0 &&
+        WriteEntityType(Writer, Entity->Type) != 0 &&
+        WriteWord(Writer, "Mesh") != 0 && WritePunct(Writer, ':') != 0 &&
+        WriteAssetName(Writer, Assets->Meshes, Assets->MeshCount, Entity->MeshHandle) != 0 &&
+        WriteWord(Writer, "Texture") != 0 && WritePunct(Writer, ':') != 0 &&
+        WriteAssetName(Writer, Assets->Textures, Assets->TextureCount, TextureHandle) != 0;
+}
+
+internal bool32 WritePrefab(writer* Writer, asset_store* Assets, entity* Entity, uint32 TextureHandle)
+{
+    return WriteWord(Writer, "Prefab") != 0 &&
+        WriteName(Writer, Entity->Name) != 0 &&
+        WriteWord(Writer, "Type") != 0 && WritePunct(Writer, ':') != 0 &&
+        WriteEntityType(Writer, Entity->Type) != 0 &&
+        WriteWord(Writer, "Mesh") != 0 && WritePunct(Writer, ':') != 0 &&
+        WriteAssetName(Writer, Assets->Meshes, Assets->MeshCount, Entity->MeshHandle) != 0 &&
+        WriteWord(Writer, "Texture") != 0 && WritePunct(Writer, ':') != 0 &&
+        WriteAssetName(Writer, Assets->Textures, Assets->TextureCount, TextureHandle) != 0;
 }
