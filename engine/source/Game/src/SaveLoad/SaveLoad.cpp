@@ -43,7 +43,7 @@ internal bool32 SaveEntity(game_memory* Memory, game_state* GameState, entity* E
     return Memory->PlatformWriteEntireFile(FilePath, Writer.At, Buffer);
 }
 
-internal void LoadSaveFile(const char* Filename, void* UserData)
+internal void LoadEntity(const char* Filename, void* UserData)
 {
     game_memory* Memory = (game_memory*)UserData;
 
@@ -56,26 +56,28 @@ internal void LoadSaveFile(const char* Filename, void* UserData)
     game_state* GameState = (game_state*)Memory->PermanentStorage;
     entity_storage* Storage = &GameState->Storage;
 
-    entity Entity;
+    entity EntityProxy;
     uint32 TextureHandle;
-    if (ParseEntity(File, &GameState->Assets, &Entity, &TextureHandle))
+    if (ParseEntity(File, &GameState->Assets, &EntityProxy, &TextureHandle))
     {
-        material_params Params = MatParams(GameState->EntityMaterial, &TextureHandle, 1, Vector4(1, 1, 1, 1));
-        uint32 StorageIndex = AddEntity(Storage, {Entity.Type, Entity.Transform, Entity.MeshHandle, Params});
+        entity *Entity = AddEntity(Storage, EntityProxy.Type);
+        Entity->Id             = EntityProxy.Id;
+        Entity->Transform      = EntityProxy.Transform;
+        Entity->MeshHandle     = EntityProxy.MeshHandle;
+        Entity->MaterialParams = MatParams(GameState->EntityMaterial, &TextureHandle, 1, Vector4(1, 1, 1, 1));
 
-        Storage->Entities[StorageIndex].Id = Entity.Id;
-        if (Entity.Id >= Storage->NextId)
+        if (EntityProxy.Id >= Storage->NextId)
         {
-            Storage->NextId = Entity.Id + 1;
+            Storage->NextId = EntityProxy.Id + 1;
         }
     }
 
     Memory->PlatformFreeFileMemory(File.Data);
 }
 
-internal bool32 LoadGame(game_memory* Memory)
+internal bool32 LoadEntites(game_memory* Memory)
 {
-    Memory->PlatformForEachFile(ENTITY_FILES_PATH, LoadSaveFile, Memory);
+    Memory->PlatformForEachFile(ENTITY_FILES_PATH, LoadEntity, Memory);
 
     return true;
 }
@@ -106,14 +108,14 @@ internal void LoadPrefabFile(const char* Filename, void* UserData)
     Memory->PlatformFreeFileMemory(File.Data);
 }
 
-internal bool32 ReadPrefabs(game_memory* Memory)
+internal bool32 LoadPrefabs(game_memory* Memory)
 {
     Memory->PlatformForEachFile(PREFAB_FILES_PATH, LoadPrefabFile, Memory);
 
     return true;
 }
 
-internal void LoadEntity(game_memory* Memory, uint32 id)
+internal void LoadEntity2(game_memory* Memory, uint32 id)
 {
     char IdBuffer[11];
     char* IdText = UInt32ToAscii(id, IdBuffer);
@@ -123,5 +125,5 @@ internal void LoadEntity(game_memory* Memory, uint32 id)
     cursor = AppendString(FilePath, ArrayCount(FilePath), cursor, IdText);
     cursor = AppendString(FilePath, ArrayCount(FilePath), cursor, ".txt");
 
-    LoadSaveFile(FilePath, Memory);
+    LoadEntity(FilePath, Memory);
 }

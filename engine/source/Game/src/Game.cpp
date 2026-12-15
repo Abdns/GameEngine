@@ -38,7 +38,6 @@ struct game_state
 
 #define FRAME_ARENA_SIZE      Megabytes(8)
 #define ASSET_ARENA_SIZE      Megabytes(72)
-#define ENTITY_CAPACITY       4096
 
 
 internal void AnimateEntities(entity_storage *Storage, asset_store *Assets, real32 dt)
@@ -104,9 +103,21 @@ internal void BuildTestScene(game_state *GameState)
     uint32 PropMaterial = UnlitMaterial(Materials);
     material_params Params = MatParams(PropMaterial, TextureHandles, 1, Vector4(1, 1, 1, 1));
 
-    AddEntity(&GameState->Storage, {Entity_Floor, TransformAt(Vector3(0.0f, -2.1f, 0.0f)), Plane, Params, "floor"});
-    AddEntity(&GameState->Storage, {Entity_Prop, TransformAt(Vector3(-2.5f, 0.0f, 0.0f)), Sphere, Params});
-    AddEntity(&GameState->Storage, {Entity_Prop, TransformAt(Vector3(2.5f, 0.0f, 0.0f)), Cube, Params});
+    entity *Floor = AddEntity(&GameState->Storage, Entity_Floor);
+    Floor->Transform      = TransformAt(Vector3(0.0f, -2.1f, 0.0f));
+    Floor->MeshHandle     = Plane;
+    Floor->MaterialParams = Params;
+    AppendString(Floor->Name, ENTITY_MAX_NAME, 0, "floor");
+
+    entity *Ball = AddEntity(&GameState->Storage, Entity_Prop);
+    Ball->Transform      = TransformAt(Vector3(-2.5f, 0.0f, 0.0f));
+    Ball->MeshHandle     = Sphere;
+    Ball->MaterialParams = Params;
+
+    entity *Box = AddEntity(&GameState->Storage, Entity_Prop);
+    Box->Transform      = TransformAt(Vector3(2.5f, 0.0f, 0.0f));
+    Box->MeshHandle     = Cube;
+    Box->MaterialParams = Params;
 }
 
 internal void BuildHero(game_state* GameState)
@@ -122,7 +133,12 @@ internal void BuildHero(game_state* GameState)
     uint32 PropMaterial = LitMaterial(Materials);
     material_params Params = MatParams(PropMaterial, TextureHandles, 1, Vector4(1, 1, 1, 1));
 
-    GameState->Hero = AddEntity(&GameState->Storage, {Entity_Prop, TransformAt(Vector3(2.5f, 0.0f, 0.0f)), TestMale, Params});
+    entity *Hero = AddEntity(&GameState->Storage, Entity_Prop);
+    Hero->Transform      = TransformAt(Vector3(2.5f, 0.0f, 0.0f));
+    Hero->MeshHandle     = TestMale;
+    Hero->MaterialParams = Params;
+
+    GameState->Hero = Hero->StorageIndex;
 }
 
 internal void UpdateHero(game_state* GameState, game_input* Input)
@@ -162,9 +178,9 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
     InitMaterials(GameState->Materials);
     GameState->EntityMaterial = LitMaterial(GameState->Materials);
 
-    EntityStorageInit(&GameState->Storage, WorldArena, ENTITY_CAPACITY);
-    ReadPrefabs(Memory);
-    LoadGame(Memory);
+    EntityStorageInit(&GameState->Storage);
+    LoadPrefabs(Memory);
+    LoadEntites(Memory);
 
 #if ENGINE_INTERNAL
     InitDebugEditor(Memory, GameState);
