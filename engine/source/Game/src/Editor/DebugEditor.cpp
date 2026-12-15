@@ -12,8 +12,6 @@ struct debug_editor_context
 
     ui_context    UI;
     gizmo_context Gizmo;
-
-    int32 AssetImportStatus;
 };
 
 struct entity_highlight
@@ -79,7 +77,7 @@ internal void UpdateDebugEditor(game_memory *Memory, game_state *GameState, rend
         asset_store      *Assets  = &GameState->Assets;
 
         BeginUI(&Editor->UI, Commands, Mouse, Controls->UIScale, Controls->ViewportSize);
-        DebugUI(Memory, GameState, &Editor->UI, &Editor->Selected, &Editor->AssetImportStatus);
+        DebugUI(Memory, GameState, &Editor->UI, Editor->Selected);
         if (Editor->Builder)
         {
             BuildUI(Memory, GameState, &Editor->UI);

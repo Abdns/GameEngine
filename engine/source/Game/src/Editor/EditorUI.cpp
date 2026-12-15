@@ -3,76 +3,86 @@
 #include "Types.h"
 #include "EngineMath.h"
 #include "RenderCommands.h"
-#include <stdio.h>
+#include "Strings.h"
 
-internal void DebugUI(game_memory *Memory, game_state *GameState, ui_context *UI, uint32 *SelectedIndex, int32 *AssetImportStatus)
+internal void DebugUI(game_memory *Memory, game_state *GameState, ui_context *UI, uint32 SelectedIndex)
 {
-	entity_storage *Storage = &GameState->Storage;
-
-	real32 ListWidth = 250.0f;
-	real32 RowHeight = 24.0f;
-	rect2  ListArea  = rect2(Vector2(20.0f, 20.0f), Vector2(20.0f + ListWidth, 150.0f));
-
-	ui_item Row = BeginScrollList(UI, ListArea);
-	for (uint32 Index = 1; Index < Storage->Count; ++Index)
+	entity *Entity = GetEntity(&GameState->Storage, SelectedIndex);
+	if (!Entity)
 	{
-		if (Storage->Entities[Index].Type == Entity_Null)
-		{
-			continue;
-		}
-
-		const char *Name = EntityName(Storage, Index);
-		char DefaultName[32];
-		if (!Name[0])
-		{
-			snprintf(DefaultName, sizeof(DefaultName), "Entity %u", Index);
-			Name = DefaultName;
-		}
-
-		bool32 Selected = (*SelectedIndex == Index);
-		Row = Button(UI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), Selected, Name);
-		if (Row.Clicked)
-		{
-			*SelectedIndex = Selected ? ENTITY_STORAGE_NONE : Index;
-		}
-	}
-	EndScrollList(UI);
-
-#if ENGINE_INTERNAL
-	ui_item Import = Button(UI, ListArea, Side_Bottom, 8.0f, Vector2(ListWidth, 28.0f), false, "Rebuild assets");
-	if (Import.Clicked)
-	{
-		*AssetImportStatus = RebuildGameAssets(Memory, GameState, UI->Cmd) ? 1 : -1;
+		return;
 	}
 
-	if (*AssetImportStatus)
+	transform *Transform = &Entity->Transform;
+
+	char Id[64];
+	uint32 At = AppendString(Id, 64, 0, "Id: ");
+	AppendUInt32(Id, 64, At, Entity->Id);
+
+	char Position[64];
+	At = AppendString(Position, 64, 0, "Position:");
+	for (uint32 Index = 0; Index < 3; ++Index)
 	{
-		const char *Status = *AssetImportStatus > 0 ? "Assets reloaded" : "Import failed. See console.";
-		rect2 StatusLine = DPICorrection(UI, Place(Import.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, 20.0f)));
-		DrawText(UI->Cmd, &UI->Font, Status, Vector2(StatusLine.Min.X, StatusLine.Max.Y),
-		         18.0f * UI->DpiRatio, Vector4(1, 1, 1, 1));
+		At = AppendString(Position, 64, At, " ");
+		At = AppendReal32(Position, 64, At, Transform->Position.Elements[Index]);
 	}
-#endif
+
+	char Rotation[64];
+	At = AppendString(Rotation, 64, 0, "Rotation:");
+	for (uint32 Index = 0; Index < 4; ++Index)
+	{
+		At = AppendString(Rotation, 64, At, " ");
+		At = AppendReal32(Rotation, 64, At, Transform->Orientation.Elements[Index]);
+	}
+
+	char Scale[64];
+	At = AppendString(Scale, 64, 0, "Scale:");
+	for (uint32 Index = 0; Index < 3; ++Index)
+	{
+		At = AppendString(Scale, 64, At, " ");
+		At = AppendReal32(Scale, 64, At, Transform->Scale.Elements[Index]);
+	}
+
+	Vector2 Size = Vector2(320.0f, 24.0f);
+	ui_item Anchor = {};
+	Anchor.Rect = rect2(Vector2(20.0f, 20.0f), Vector2(20.0f + Size.X, 20.0f));
+
+	Panel(UI, Anchor.Rect, Side_Bottom, 0.0f, Vector2(Size.X, 5.0f * Size.Y + 8.0f));
+
+	Anchor = Label(UI, Anchor.Rect, Side_Bottom, 0.0f, Size, Id);
+	Anchor = Label(UI, Anchor.Rect, Side_Bottom, 0.0f, Size, Position);
+	Anchor = Label(UI, Anchor.Rect, Side_Bottom, 0.0f, Size, Rotation);
+	Anchor = Label(UI, Anchor.Rect, Side_Bottom, 0.0f, Size, Scale);
+
+	if (Button(UI, Anchor.Rect, Side_Bottom, 8.0f, Size, false, "Save as prefab").Clicked)
+	{
+		SavePrefab(Memory, GameState, Entity);
+	}
 }
 
-internal void BuildUI(game_memory* Memory, game_state* GameState, ui_context* DebugUI)
+internal void BuildUI(game_memory* Memory, game_state* GameState, ui_context* UI)
 {
 	entity_storage* Storage = &GameState->Storage;
 
-	Vector2 CornerAnchor = Vector2(DebugUI->ScreenSize.X - 20.0f, 20.0f);
+	Vector2 Size = Vector2(250.0f, 24.0f);
+	rect2 Area = rect2(Vector2(UI->ScreenSize.X - 20.0f - Size.X, 20.0f), Vector2(UI->ScreenSize.X - 20.0f, 320.0f));
 
-	real32 ListWidth = 250.0f;
-	real32 ListHeight = 150.0f;
-	rect2 ListArea = rect2(Vector2(CornerAnchor.X - ListWidth, CornerAnchor.Y), Vector2(CornerAnchor.X, CornerAnchor.Y + ListHeight));
+	ui_item Anchor = BeginScrollList(UI, Area);
+	for (uint32 Index = 0; Index < Storage->PrefabCount; ++Index)
+	{
+		entity* Prefab = &Storage->Prefabs[Index];
 
-	real32 RowHeight = 24.0f;
+		Anchor = Button(UI, Anchor.Rect, Side_Bottom, 0.0f, Size, false, Prefab->Name);
+		if (Anchor.Clicked)
+		{
+			camera* Camera = &GameState->Camera;
+			ray Ray = { Camera->Position, GetCameraBasis(Camera).Forward };
 
-	ui_item Row = BeginScrollList(DebugUI, ListArea);
+			real32 Distance = 5.0f;
+			PickEntity(Ray, Storage, &GameState->Assets, &Distance);
 
-	Row = Button(DebugUI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), 1, "Name");
-	ui_item First = Row;
-	Row = Button(DebugUI, Row.Rect, Side_Bottom, 0.0f, Vector2(ListWidth, RowHeight), 1, "Name2");
-	EndScrollList(DebugUI);
-
-	Button(DebugUI, First.Rect, Side_Left, 8.0f, Vector2(ListWidth, RowHeight), 1, "Name3");
+			SpawnPrefab(Storage, Prefab, Ray.Origin + Distance * Ray.Direction);
+		}
+	}
+	EndScrollList(UI);
 }

@@ -133,6 +133,20 @@ internal ui_item Panel(ui_context *DebugUI, rect2 After, Vector2 Side, real32 Ga
 	return Item;
 }
 
+internal ui_item Label(ui_context *DebugUI, rect2 After, Vector2 Side, real32 Gap, Vector2 Size, const char *Text)
+{
+	ui_item Item = {};
+	Item.Rect = Place(After, Side, Gap, Size);
+
+	rect2 rect = DPICorrection(DebugUI, Item.Rect);
+	real32 TextSize = 18.0f * DebugUI->DpiRatio;
+	real32 CenterY = 0.5f * (rect.Min.Y + rect.Max.Y);
+
+	DrawText(DebugUI->Cmd, &DebugUI->Font, Text, Vector2(rect.Min.X, CenterY + 0.5f * TextSize), TextSize, Vector4(1.0f, 1.0f, 1.0f, 1.0f));
+
+	return Item;
+}
+
 internal ui_item Button(ui_context *DebugUI, rect2 After, Vector2 Side, real32 Gap, Vector2 Size, bool32 Selected, const char *Label = 0)
 {
 	ui_item Item = {};

@@ -146,7 +146,7 @@ internal bool32 RayIntersectsMesh(loaded_mesh* Mesh, ray LocalRay, real32* OutDi
     return Hit;
 }
 
-internal uint32 PickEntity(ray PickRay, entity_storage* Storage, asset_store* Assets)
+internal uint32 PickEntity(ray PickRay, entity_storage* Storage, asset_store* Assets, real32* HitDistance = 0)
 {
     uint32 Selected = ENTITY_STORAGE_NONE;
     real32 BestDistance = REAL32_LARGE;
@@ -173,5 +173,11 @@ internal uint32 PickEntity(ray PickRay, entity_storage* Storage, asset_store* As
             Selected = Entity->StorageIndex;
         }
     }
+
+    if (HitDistance && Selected != ENTITY_STORAGE_NONE)
+    {
+        *HitDistance = BestDistance;
+    }
+
     return Selected;
 }

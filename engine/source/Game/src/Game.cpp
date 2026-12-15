@@ -32,9 +32,9 @@ struct game_state
 };
 
 #include "AssetImport.cpp"
-#include "DebugEditor.cpp"
 #include "SaveLoad/Parser.cpp"
 #include "SaveLoad/SaveLoad.cpp"
+#include "DebugEditor.cpp"
 
 #define FRAME_ARENA_SIZE      Megabytes(8)
 #define ASSET_ARENA_SIZE      Megabytes(72)

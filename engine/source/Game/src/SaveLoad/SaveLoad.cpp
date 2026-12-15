@@ -43,6 +43,63 @@ internal bool32 SaveEntity(game_memory* Memory, game_state* GameState, entity* E
     return Memory->PlatformWriteEntireFile(FilePath, Writer.At, Buffer);
 }
 
+internal bool32 SavePrefab(game_memory* Memory, game_state* GameState, entity* Entity)
+{
+    entity_storage* Storage = &GameState->Storage;
+
+    entity Prefab = *Entity;
+    Prefab.Id           = 0;
+    Prefab.StorageIndex = 0;
+    Prefab.Transform    = TransformIdentity();
+    if (!Prefab.Name[0])
+    {
+        uint32 At = AppendString(Prefab.Name, ENTITY_MAX_NAME, 0, "Entity");
+        AppendUInt32(Prefab.Name, ENTITY_MAX_NAME, At, Entity->Id);
+    }
+
+    material_params* Params = &Prefab.MaterialParams;
+    uint32 TextureHandle = Params->TextureCount ? Params->TextureHandles[0] : ASSET_HANDLE_NONE;
+
+    char Buffer[1024];
+    writer Writer = { Buffer, sizeof(Buffer), 0 };
+    if (!WritePrefab(&Writer, &GameState->Assets, &Prefab, TextureHandle))
+    {
+        return false;
+    }
+
+    char FilePath[256];
+    uint32 cursor = AppendString(FilePath, ArrayCount(FilePath), 0, PREFAB_FILES_PATH);
+    cursor = AppendString(FilePath, ArrayCount(FilePath), cursor, Prefab.Name);
+    cursor = AppendString(FilePath, ArrayCount(FilePath), cursor, ".txt");
+
+    if (!Memory->PlatformWriteEntireFile(FilePath, Writer.At, Buffer))
+    {
+        return false;
+    }
+
+    uint32 Slot = Storage->PrefabCount;
+    for (uint32 Index = 0; Index < Storage->PrefabCount; ++Index)
+    {
+        if (StringsAreEqual(Storage->Prefabs[Index].Name, Prefab.Name))
+        {
+            Slot = Index;
+            break;
+        }
+    }
+
+    if (Slot == Storage->PrefabCount && Storage->PrefabCount < MAX_PREFABS)
+    {
+        ++Storage->PrefabCount;
+    }
+
+    if (Slot < Storage->PrefabCount)
+    {
+        Storage->Prefabs[Slot] = Prefab;
+    }
+
+    return true;
+}
+
 internal void LoadEntity(const char* Filename, void* UserData)
 {
     game_memory* Memory = (game_memory*)UserData;

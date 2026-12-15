@@ -26,6 +26,7 @@
     <Filter Include="engine\source\Platform\win32\src" />
     <Filter Include="saves" />
     <Filter Include="saves\entities" />
+    <Filter Include="saves\prefabs" />
     <Filter Include="vs" />
   </ItemGroup>
   <ItemGroup>
@@ -234,6 +235,9 @@
     </ClInclude>
     <None Include="..\saves\entities\1.txt">
       <Filter>saves\entities</Filter>
+    </None>
+    <None Include="..\saves\prefabs\Entity5.txt">
+      <Filter>saves\prefabs</Filter>
     </None>
     <None Include="..\Sync-Projects.bat" />
     <None Include="..\vs\Build.ps1">

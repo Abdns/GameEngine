@@ -1,0 +1,4 @@
+Prefab Entity5
+Type: Prop
+Mesh: TestMale
+Texture: TestTexture

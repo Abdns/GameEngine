@@ -100,6 +100,7 @@
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32Timer.cpp" />
     <ClInclude Include="..\engine\source\Platform\win32\src\Win32Window.cpp" />
     <None Include="..\saves\entities\1.txt" />
+    <None Include="..\saves\prefabs\Entity5.txt" />
     <None Include="..\Sync-Projects.bat" />
     <None Include="..\vs\Build.ps1" />
     <None Include="..\vs\New-BuildToolsSettings.ps1" />

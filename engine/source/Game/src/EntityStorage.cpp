@@ -83,3 +83,14 @@ internal uint32 CopyEntity(entity_storage *Storage, uint32 SourceIndex)
 
     return StorageIndex;
 }
+
+internal entity *SpawnPrefab(entity_storage *Storage, entity *Prefab, Vector3 Position)
+{
+    entity *Entity = AddEntity(Storage, Prefab->Type);
+    Entity->Transform.Position = Position;
+    Entity->MeshHandle         = Prefab->MeshHandle;
+    Entity->MaterialParams     = Prefab->MaterialParams;
+    AppendString(Entity->Name, ENTITY_MAX_NAME, 0, Prefab->Name);
+
+    return Entity;
+}
