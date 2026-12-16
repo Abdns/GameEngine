@@ -42,15 +42,17 @@ struct glb_geometry
     uint64            BlobSize;
     enga_vertex*      Vertices;
     uint32*           Indices;
-    enga_skin_vertex* Skin;
     uint32            VertexCount;
     uint32            IndexCount;
+    uint32            JointCount;
 };
 
 struct glb_skeleton
 {
-    char       *Name;
-    enga_joint *Joints;
+    char              *Name;
+    enga_bone         *Bones;
+    enga_bone_binding *Bindings;
+    transform         *RestPose;
     uint32      JointCount;
     uint32     *NodeToJoint;
     uint32      NodeCount;
@@ -58,11 +60,8 @@ struct glb_skeleton
 
 struct glb_animation
 {
-    void   *Blob;
-    uint64  BlobSize;
-    real32  Duration;
-    uint32  ChannelCount;
-    uint32  FloatCount;
+    transform *BonePoses;
+    uint32     FrameCount;
 };
 
 
@@ -218,7 +217,7 @@ internal uint8 *GLBAccessorData(glb_file *File, json_token *AccessorIndex, uint3
     return &ViewData[Offset];
 }
 
-internal glb_geometry GLBMeshGeometry(memory_arena *Arena, glb_file *File, json_token *Mesh)
+internal glb_geometry GLBMeshGeometry(memory_arena *Arena, glb_file *File, json_token *Mesh, glb_skeleton *Skeleton)
 {
     glb_geometry Result = {};
 
@@ -273,7 +272,8 @@ internal glb_geometry GLBMeshGeometry(memory_arena *Arena, glb_file *File, json_
         Weights = 0;
     }
 
-    bool32 IsSkinned = Joints && Weights && JointsCount == PosCount && WeightsCount == PosCount;
+    bool32 IsSkinned  = Skeleton && Joints && Weights && JointsCount == PosCount && WeightsCount == PosCount;
+    uint32 JointCount = IsSkinned ? Skeleton->JointCount : 0;
 
     json_token *IndicesRef = JsonGet(Prim, "indices");
 
@@ -295,8 +295,9 @@ internal glb_geometry GLBMeshGeometry(memory_arena *Arena, glb_file *File, json_
     uint64 VertexBytes = (uint64)VertexCount * sizeof(enga_vertex);
     uint64 IndexBytes  = (uint64)IndexCount * sizeof(uint32);
     uint64 SkinBytes   = IsSkinned ? (uint64)VertexCount * sizeof(enga_skin_vertex) : 0;
+    uint64 JointBytes  = (uint64)JointCount * sizeof(enga_bone_binding);
 
-    uint8 *Blob = (uint8 *)PushAssetSize(Arena, VertexBytes + IndexBytes + SkinBytes);
+    uint8 *Blob = (uint8 *)PushAssetSize(Arena, VertexBytes + IndexBytes + SkinBytes + JointBytes);
 
     enga_vertex      *Out     = (enga_vertex *)Blob;
     uint32           *OutIndx = (uint32 *)&Blob[VertexBytes];
@@ -304,6 +305,8 @@ internal glb_geometry GLBMeshGeometry(memory_arena *Arena, glb_file *File, json_
 
     if (IsSkinned)
     {
+        CopySize(JointBytes, Skeleton->Bindings, &Blob[VertexBytes + IndexBytes + SkinBytes]);
+
         for (uint32 v = 0; v < VertexCount; ++v)
         {
             uint8 *SrcJoints  = &Joints[(memory_size)v * JointsStride];
@@ -316,6 +319,7 @@ internal glb_geometry GLBMeshGeometry(memory_arena *Arena, glb_file *File, json_
             {
                 Dst->Joints[k]  = (uint16)GLBReadUInt(SrcJoints, JointsType, k);
                 Dst->Weights[k] = GLBReadUnorm(SrcWeights, WeightsType, k);
+                RequireAsset(Dst->Joints[k] < JointCount);
                 Total += Dst->Weights[k];
             }
 
@@ -468,12 +472,12 @@ internal glb_geometry GLBMeshGeometry(memory_arena *Arena, glb_file *File, json_
     }
 
     Result.Blob        = Blob;
-    Result.BlobSize    = VertexBytes + IndexBytes + SkinBytes;
+    Result.BlobSize    = VertexBytes + IndexBytes + SkinBytes + JointBytes;
     Result.Vertices    = Out;
     Result.Indices     = OutIndx;
-    Result.Skin        = OutSkin;
     Result.VertexCount = VertexCount;
     Result.IndexCount  = IndexCount;
+    Result.JointCount  = JointCount;
 
     return Result;
 }
@@ -521,7 +525,9 @@ internal glb_skeleton GLBSkinSkeleton(memory_arena *Arena, glb_file *File, json_
         NodeToJoint[NodeIndex] = j;
     }
 
-    enga_joint *Joints = PushAssetArray<enga_joint>(Arena, JointCount);
+    enga_bone         *Bones    = PushAssetArray<enga_bone>(Arena, JointCount);
+    enga_bone_binding *Bindings = PushAssetArray<enga_bone_binding>(Arena, JointCount);
+    transform         *RestPose = PushAssetArray<transform>(Arena, JointCount);
     for (uint32 j = 0; j < JointCount; ++j)
     {
         uint32 NodeIndex = JsonU32(JsonAt(JointNodes, j), 0);
@@ -532,42 +538,43 @@ internal glb_skeleton GLBSkinSkeleton(memory_arena *Arena, glb_file *File, json_
             RequireAsset(!"joint node uses a matrix");
         }
 
-        enga_joint *Joint = &Joints[j];
-        ZeroStruct(*Joint);
+        enga_bone *Bone = &Bones[j];
+        ZeroStruct(*Bone);
 
-        char *JointName = JsonCString(JsonGet(Node, "name"));
-        if (JointName)
-        {
-            AppendString(Joint->Name, ENGA_MAX_ASSET_NAME, 0, JointName);
-        }
+        char *BoneName = JsonCString(JsonGet(Node, "name"));
+        RequireAsset(BoneName);
+        AppendString(Bone->Name, ENGA_MAX_ASSET_NAME, 0, BoneName);
 
         uint32 ParentNode = NodeParent[NodeIndex];
-        Joint->Parent = (ParentNode != ENGA_JOINT_NONE) ? NodeToJoint[ParentNode] : ENGA_JOINT_NONE;
-        if (Joint->Parent != ENGA_JOINT_NONE && Joint->Parent > j)
+        Bone->Parent = (ParentNode != ENGA_JOINT_NONE) ? NodeToJoint[ParentNode] : ENGA_JOINT_NONE;
+        if (Bone->Parent != ENGA_JOINT_NONE && Bone->Parent > j)
         {
             DebugLog("GLB: joint %u is listed before its parent, skin joints must be parent-first\n", j);
             RequireAsset(!"skin joints are not parent-first");
         }
 
-        CopySize(sizeof(Joint->InverseBind), &InverseBind[(memory_size)j * InverseBindStride], Joint->InverseBind);
+        enga_bone_binding *Binding = &Bindings[j];
+        ZeroStruct(*Binding);
+        AppendString(Binding->BoneName, ENGA_MAX_ASSET_NAME, 0, Bone->Name);
+        CopySize(sizeof(Matrix4), &InverseBind[(memory_size)j * InverseBindStride], &Binding->InverseBind);
 
-        Joint->Rotation[3] = 1.0f;
-        Joint->Scale[0]    = 1.0f;
-        Joint->Scale[1]    = 1.0f;
-        Joint->Scale[2]    = 1.0f;
-        JsonR32Array(JsonGet(Node, "translation"), Joint->Translation, 3);
-        JsonR32Array(JsonGet(Node, "rotation"), Joint->Rotation, 4);
-        JsonR32Array(JsonGet(Node, "scale"), Joint->Scale, 3);
+        transform *Rest = &RestPose[j];
+        *Rest = TransformIdentity();
+        JsonR32Array(JsonGet(Node, "translation"), Rest->Position.Elements, 3);
+        JsonR32Array(JsonGet(Node, "rotation"), Rest->Orientation.Elements, 4);
+        JsonR32Array(JsonGet(Node, "scale"), Rest->Scale.Elements, 3);
     }
 
     char *Name = JsonCString(JsonGet(Skin, "name"));
     if (!Name)
     {
-        Name = JsonCString(JsonGet(JsonAt(Nodes, JsonU32(JsonAt(JointNodes, 0), 0)), "name"));
+        Name = Bones[0].Name;
     }
 
     Result.Name        = Name;
-    Result.Joints      = Joints;
+    Result.Bones       = Bones;
+    Result.Bindings    = Bindings;
+    Result.RestPose    = RestPose;
     Result.JointCount  = JointCount;
     Result.NodeToJoint = NodeToJoint;
     Result.NodeCount   = NodeCount;
@@ -575,21 +582,28 @@ internal glb_skeleton GLBSkinSkeleton(memory_arena *Arena, glb_file *File, json_
     return Result;
 }
 
-struct glb_channel_source
+enum glb_path
+{
+    GLBPath_Translation,
+    GLBPath_Rotation,
+    GLBPath_Scale,
+};
+
+struct glb_channel
 {
     uint32  Joint;
     uint32  Path;
-    uint32  Interpolation;
+    bool32  Step;
     uint32  KeyCount;
-    uint32  ValueStep;
-    uint32  ValueOffset;
     uint8  *Times;
     uint32  TimeStride;
     uint8  *Values;
     uint32  ValueStride;
+    uint32  ValueStep;
+    uint32  ValueOffset;
 };
 
-internal bool32 GLBChannelSource(glb_file *File, json_token *Samplers, json_token *Channel, glb_skeleton *Skeleton, glb_channel_source *Out)
+internal bool32 GLBReadChannel(glb_file *File, json_token *Samplers, json_token *Channel, glb_skeleton *Skeleton, glb_channel *Out)
 {
     json_token *Target = JsonGet(Channel, "target");
     json_token *NodeRef = JsonGet(Target, "node");
@@ -606,17 +620,19 @@ internal bool32 GLBChannelSource(glb_file *File, json_token *Samplers, json_toke
 
     char *PathName = JsonCString(JsonGet(Target, "path"));
     uint32 Path = 0;
+    uint32 ComponentCount = 3;
     if (PathName && StringsAreEqual(PathName, "translation"))
     {
-        Path = ChannelPath_Translation;
+        Path = GLBPath_Translation;
     }
     else if (PathName && StringsAreEqual(PathName, "rotation"))
     {
-        Path = ChannelPath_Rotation;
+        Path = GLBPath_Rotation;
+        ComponentCount = 4;
     }
     else if (PathName && StringsAreEqual(PathName, "scale"))
     {
-        Path = ChannelPath_Scale;
+        Path = GLBPath_Scale;
     }
     else
     {
@@ -631,20 +647,8 @@ internal bool32 GLBChannelSource(glb_file *File, json_token *Samplers, json_toke
     }
 
     char *InterpolationName = JsonCString(JsonGet(Sampler, "interpolation"));
-    uint32 Interpolation = ChannelInterpolation_Linear;
-    uint32 ValueStep     = 1;
-    uint32 ValueOffset   = 0;
-    if (InterpolationName && StringsAreEqual(InterpolationName, "STEP"))
-    {
-        Interpolation = ChannelInterpolation_Step;
-    }
-    else if (InterpolationName && StringsAreEqual(InterpolationName, "CUBICSPLINE"))
-    {
-        ValueStep   = 3;
-        ValueOffset = 1;
-    }
-
-    uint32 ComponentCount = EngaChannelComponentCount((enga_channel_path)Path);
+    bool32 Step        = InterpolationName && StringsAreEqual(InterpolationName, "STEP");
+    bool32 CubicSpline = InterpolationName && StringsAreEqual(InterpolationName, "CUBICSPLINE");
 
     uint32 TimeCount  = 0;
     uint32 TimeType   = 0;
@@ -656,106 +660,128 @@ internal bool32 GLBChannelSource(glb_file *File, json_token *Samplers, json_toke
     uint32 ValueStride = 0;
     uint8 *Values = GLBAccessorData(File, JsonGet(Sampler, "output"), ComponentCount, &ValueCount, &ValueType, &ValueStride);
 
+    uint32 ValueStep = CubicSpline ? 3 : 1;
     if (!Times || !Values || TimeType != GLB_FLOAT || ValueType != GLB_FLOAT || ValueCount < TimeCount * ValueStep)
     {
         DebugLog("GLB: animation sampler must use float input/output, channel skipped\n");
         return false;
     }
 
-    Out->Joint         = Skeleton->NodeToJoint[Node];
-    Out->Path          = Path;
-    Out->Interpolation = Interpolation;
-    Out->KeyCount      = TimeCount;
-    Out->ValueStep     = ValueStep;
-    Out->ValueOffset   = ValueOffset;
-    Out->Times         = Times;
-    Out->TimeStride    = TimeStride;
-    Out->Values        = Values;
-    Out->ValueStride   = ValueStride;
+    Out->Joint       = Skeleton->NodeToJoint[Node];
+    Out->Path        = Path;
+    Out->Step        = Step;
+    Out->KeyCount    = TimeCount;
+    Out->Times       = Times;
+    Out->TimeStride  = TimeStride;
+    Out->Values      = Values;
+    Out->ValueStride = ValueStride;
+    Out->ValueStep   = ValueStep;
+    Out->ValueOffset = CubicSpline ? 1 : 0;
 
     return true;
 }
 
-internal glb_animation GLBSkeletonAnimation(memory_arena *Arena, glb_file *File, json_token *Animation, glb_skeleton *Skeleton)
+internal real32 GLBKeyTime(glb_channel *Channel, uint32 Key)
+{
+    return *(real32 *)&Channel->Times[(memory_size)Key * Channel->TimeStride];
+}
+
+internal real32 *GLBKeyValue(glb_channel *Channel, uint32 Key)
+{
+    uint32 ValueIndex = Key * Channel->ValueStep + Channel->ValueOffset;
+    return (real32 *)&Channel->Values[(memory_size)ValueIndex * Channel->ValueStride];
+}
+
+internal void GLBSampleChannel(glb_channel *Channel, real32 Time, transform *Pose)
+{
+    uint32 Next = 0;
+    while (Next < Channel->KeyCount && GLBKeyTime(Channel, Next) <= Time)
+    {
+        ++Next;
+    }
+
+    uint32 A = (Next > 0) ? Next - 1 : 0;
+    uint32 B = (Next < Channel->KeyCount) ? Next : Channel->KeyCount - 1;
+
+    real32 T = 0.0f;
+    if (A != B && !Channel->Step)
+    {
+        T = (Time - GLBKeyTime(Channel, A)) / (GLBKeyTime(Channel, B) - GLBKeyTime(Channel, A));
+    }
+
+    real32 *VA = GLBKeyValue(Channel, A);
+    real32 *VB = GLBKeyValue(Channel, B);
+
+    switch (Channel->Path)
+    {
+        case GLBPath_Translation:
+        {
+            Pose->Position = Vector3(Lerp(VA[0], T, VB[0]), Lerp(VA[1], T, VB[1]), Lerp(VA[2], T, VB[2]));
+        } break;
+
+        case GLBPath_Rotation:
+        {
+            Pose->Orientation = QuatNLerp(Quaternion(VA[0], VA[1], VA[2], VA[3]), Quaternion(VB[0], VB[1], VB[2], VB[3]), T);
+        } break;
+
+        case GLBPath_Scale:
+        {
+            Pose->Scale = Vector3(Lerp(VA[0], T, VB[0]), Lerp(VA[1], T, VB[1]), Lerp(VA[2], T, VB[2]));
+        } break;
+    }
+}
+
+internal glb_animation GLBSampleAnimation(memory_arena *Arena, glb_file *File, json_token *Animation, glb_skeleton *Skeleton)
 {
     glb_animation Result = {};
 
     json_token *Channels = JsonGet(Animation, "channels");
     json_token *Samplers = JsonGet(Animation, "samplers");
-    if (!Channels || !Samplers)
+    if (!Channels || !Samplers || !Channels->Count)
     {
         return Result;
     }
 
-    uint32 ChannelCount = 0;
-    uint32 FloatCount   = 0;
+    glb_channel *Sources = PushAssetArray<glb_channel>(Arena, Channels->Count);
+    uint32 SourceCount = 0;
+    real32 Duration    = 0.0f;
     for (uint32 c = 0; c < Channels->Count; ++c)
     {
-        glb_channel_source Source;
-        if (GLBChannelSource(File, Samplers, JsonAt(Channels, c), Skeleton, &Source))
+        glb_channel *Source = &Sources[SourceCount];
+        if (GLBReadChannel(File, Samplers, JsonAt(Channels, c), Skeleton, Source))
         {
-            ChannelCount++;
-            FloatCount += Source.KeyCount * (1 + EngaChannelComponentCount((enga_channel_path)Source.Path));
+            Duration = Maximum(Duration, GLBKeyTime(Source, Source->KeyCount - 1));
+            ++SourceCount;
         }
     }
 
-    if (!ChannelCount)
+    if (!SourceCount)
     {
         return Result;
     }
 
-    uint64 ChannelBytes = (uint64)ChannelCount * sizeof(enga_animation_channel);
-    uint64 FloatBytes   = (uint64)FloatCount * sizeof(real32);
+    uint32 JointCount = Skeleton->JointCount;
+    uint32 FrameCount = (uint32)(Duration * ENGA_ANIMATION_FPS) + 1;
+    transform *BonePoses = PushAssetArray<transform>(Arena, (memory_size)FrameCount * JointCount);
 
-    uint8 *Blob = (uint8 *)PushAssetSize(Arena, ChannelBytes + FloatBytes);
-    enga_animation_channel *OutChannels = (enga_animation_channel *)Blob;
-    real32                 *OutFloats   = (real32 *)&Blob[ChannelBytes];
-
-    real32 Duration = 0.0f;
-    uint32 Channel  = 0;
-    uint32 Float    = 0;
-    for (uint32 c = 0; c < Channels->Count; ++c)
+    for (uint32 Frame = 0; Frame < FrameCount; ++Frame)
     {
-        glb_channel_source Source;
-        if (!GLBChannelSource(File, Samplers, JsonAt(Channels, c), Skeleton, &Source))
+        real32 Time = (real32)Frame / ENGA_ANIMATION_FPS;
+        transform *Pose = &BonePoses[(memory_size)Frame * JointCount];
+
+        for (uint32 Joint = 0; Joint < JointCount; ++Joint)
         {
-            continue;
+            Pose[Joint] = Skeleton->RestPose[Joint];
         }
 
-        uint32 ComponentCount = EngaChannelComponentCount((enga_channel_path)Source.Path);
-
-        enga_animation_channel *Dst = &OutChannels[Channel++];
-        Dst->Joint         = Source.Joint;
-        Dst->Path          = Source.Path;
-        Dst->Interpolation = Source.Interpolation;
-        Dst->KeyCount      = Source.KeyCount;
-        Dst->FirstTime     = Float;
-        Dst->FirstValue    = Float + Source.KeyCount;
-
-        for (uint32 k = 0; k < Source.KeyCount; ++k)
+        for (uint32 c = 0; c < SourceCount; ++c)
         {
-            real32 Time = *(real32 *)&Source.Times[(memory_size)k * Source.TimeStride];
-            OutFloats[Dst->FirstTime + k] = Time;
-            Duration = Maximum(Duration, Time);
-
-            uint32 ValueIndex = k * Source.ValueStep + Source.ValueOffset;
-            real32 *Value = (real32 *)&Source.Values[(memory_size)ValueIndex * Source.ValueStride];
-            for (uint32 e = 0; e < ComponentCount; ++e)
-            {
-                OutFloats[Dst->FirstValue + k * ComponentCount + e] = Value[e];
-            }
+            GLBSampleChannel(&Sources[c], Time, &Pose[Sources[c].Joint]);
         }
-
-        Float += Source.KeyCount * (1 + ComponentCount);
     }
 
-    RequireAsset(Channel == ChannelCount && Float == FloatCount);
-
-    Result.Blob         = Blob;
-    Result.BlobSize     = ChannelBytes + FloatBytes;
-    Result.Duration     = Duration;
-    Result.ChannelCount = ChannelCount;
-    Result.FloatCount   = FloatCount;
+    Result.BonePoses     = BonePoses;
+    Result.FrameCount = FrameCount;
 
     return Result;
 }

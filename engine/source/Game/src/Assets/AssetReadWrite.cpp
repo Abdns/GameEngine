@@ -103,9 +103,12 @@ internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, 
                 uint8 *Bytes = (uint8 *)CopyAssetData(Arena, Data, ByteSize);
                 Mesh->Vertices = (enga_vertex *)Bytes;
                 Mesh->Indices  = (uint32 *)(Bytes + (memory_size)Mesh->VertexCount * sizeof(enga_vertex));
-                if (Entry->Mesh.IsSkinned)
+                Mesh->BindingCount = Entry->Mesh.BindingCount;
+                if (Mesh->BindingCount)
                 {
                     Mesh->SkinVertices = (enga_skin_vertex *)(Mesh->Indices + Mesh->IndexCount);
+                    Mesh->Bindings     = (enga_bone_binding *)(Mesh->SkinVertices + Mesh->VertexCount);
+                    AppendString(Mesh->Skeleton, sizeof(Mesh->Skeleton), 0, Entry->Mesh.Skeleton);
                 }
 
                 Mesh->BoundsMin = Vector3( REAL32_LARGE,  REAL32_LARGE,  REAL32_LARGE);
@@ -142,34 +145,41 @@ internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, 
 
             case Asset_Skeleton:
             {
-                Assert(Entry->Skeleton.JointCount);
-                memory_size ByteSize = (memory_size)Entry->Skeleton.JointCount * sizeof(enga_joint);
+                memory_size ByteSize = (memory_size)Entry->Skeleton.BoneCount * sizeof(enga_bone);
                 Assert(ByteSize <= Entry->Size);
                 if (ByteSize > Entry->Size) break;
 
                 loaded_skeleton *Skeleton = &Store->Skeletons[Store->SkeletonCount++];
                 *Skeleton = {};
                 AppendString(Skeleton->Name, sizeof(Skeleton->Name), 0, Entry->Name);
-                Skeleton->JointCount = Entry->Skeleton.JointCount;
-                Skeleton->Joints = PushArray(Arena, Skeleton->JointCount, loaded_joint);
+                Skeleton->BoneCount = Entry->Skeleton.BoneCount;
+                Skeleton->Bones     = PushArray(Arena, Skeleton->BoneCount, loaded_bone);
 
-                enga_joint *Source = (enga_joint *)Data;
-                for (uint32 JointIndex = 0; JointIndex < Skeleton->JointCount; ++JointIndex)
+                enga_bone *Source = (enga_bone *)Data;
+                for (uint32 BoneIndex = 0; BoneIndex < Skeleton->BoneCount; ++BoneIndex)
                 {
-                    enga_joint *Src = &Source[JointIndex];
-                    loaded_joint *Joint = &Skeleton->Joints[JointIndex];
-                    Assert(Src->Parent == ENGA_JOINT_NONE || Src->Parent < JointIndex);
-
-                    AppendString(Joint->Name, sizeof(Joint->Name), 0, Src->Name);
-                    Joint->Parent = Src->Parent;
-                    CopySize(sizeof(Matrix4), Src->InverseBind, &Joint->InverseBind);
-                    Joint->BindPose.Position    = Vector3(Src->Translation[0], Src->Translation[1], Src->Translation[2]);
-                    Joint->BindPose.Orientation = Quaternion(Src->Rotation[0], Src->Rotation[1], Src->Rotation[2], Src->Rotation[3]);
-                    Joint->BindPose.Scale       = Vector3(Src->Scale[0], Src->Scale[1], Src->Scale[2]);
+                    loaded_bone *Bone = &Skeleton->Bones[BoneIndex];
+                    AppendString(Bone->Name, sizeof(Bone->Name), 0, Source[BoneIndex].Name);
+                    Bone->Parent = Source[BoneIndex].Parent;
+                    Assert(Bone->Parent == ENGA_JOINT_NONE || Bone->Parent < BoneIndex);
                 }
             } break;
 
-            case Asset_Animation: break;
+            case Asset_Animation:
+            {
+                memory_size ByteSize = AssetAnimationBytes(Entry->Animation);
+                Assert(ByteSize <= Entry->Size);
+                if (ByteSize > Entry->Size) break;
+
+                loaded_animation *Animation = &Store->Animations[Store->AnimationCount++];
+                *Animation = {};
+                AppendString(Animation->Name, sizeof(Animation->Name), 0, Entry->Name);
+                AppendString(Animation->Skeleton, sizeof(Animation->Skeleton), 0, Entry->Animation.Skeleton);
+                Animation->BoneCount       = Entry->Animation.BoneCount;
+                Animation->FrameCount      = Entry->Animation.FrameCount;
+                Animation->FramesPerSecond = Entry->Animation.FramesPerSecond;
+                Animation->Frames          = (transform *)CopyAssetData(Arena, Data, ByteSize);
+            } break;
 
             default:
             {
@@ -177,39 +187,29 @@ internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, 
         }
     }
 
-    for (uint32 Index = 0; Index < Assets.Count; ++Index)
+    for (uint32 Index = 0; Index < Store->MeshCount; ++Index)
     {
-        asset_descriptor *Entry = &Assets.Entries[Index];
-        if (Entry->Type != Asset_Animation) continue;
-
-        uint32 SkeletonHandle = AssetHandleByName(Store->Skeletons, Store->SkeletonCount, Entry->Animation.Skeleton);
-        if (SkeletonHandle == ASSET_HANDLE_NONE)
+        loaded_mesh *Mesh = &Store->Meshes[Index];
+        if (!Mesh->BindingCount)
         {
-            DebugLog("AssetStore: animation %s refers to unknown skeleton %s\n", Entry->Name, Entry->Animation.Skeleton);
             continue;
         }
 
-        void *Data = AssetPackData(&Assets, Entry);
-        memory_size ByteSize = AssetAnimationBytes(Entry->Animation);
-        Assert(Data && ByteSize <= Entry->Size);
-        if (!Data || ByteSize > Entry->Size) continue;
+        Mesh->SkeletonHandle = GetAssetSkeletonHandle(Store, Mesh->Skeleton);
+        loaded_skeleton *Skeleton = &Store->Skeletons[Mesh->SkeletonHandle];
 
-        loaded_animation *Animation = &Store->Animations[Store->AnimationCount++];
-        *Animation = {};
-        AppendString(Animation->Name, sizeof(Animation->Name), 0, Entry->Name);
-        Animation->SkeletonHandle = SkeletonHandle;
-        Animation->Duration = Entry->Animation.Duration;
-        Animation->ChannelCount = Entry->Animation.ChannelCount;
-        Animation->Channels = (enga_animation_channel *)CopyAssetData(Arena, Data, ByteSize);
-        Animation->Floats = (real32 *)(Animation->Channels + Animation->ChannelCount);
-        uint32 JointCount = Store->Skeletons[SkeletonHandle].JointCount;
-        for (uint32 ChannelIndex = 0; ChannelIndex < Animation->ChannelCount; ++ChannelIndex)
+        Mesh->BindingBones = PushArray(Arena, Mesh->BindingCount, uint32);
+        for (uint32 Binding = 0; Binding < Mesh->BindingCount; ++Binding)
         {
-            enga_animation_channel *Channel = &Animation->Channels[ChannelIndex];
-            uint32 Width = EngaChannelComponentCount((enga_channel_path)Channel->Path);
-            Assert(Channel->Joint < JointCount && Channel->KeyCount);
-            Assert((uint64)Channel->FirstTime + Channel->KeyCount <= Entry->Animation.FloatCount);
-            Assert((uint64)Channel->FirstValue + (uint64)Channel->KeyCount * Width <= Entry->Animation.FloatCount);
+            Mesh->BindingBones[Binding] = AssetHandleByName(Skeleton->Bones, Skeleton->BoneCount, Mesh->Bindings[Binding].BoneName);
+            Assert(Mesh->BindingBones[Binding] != ASSET_HANDLE_NONE);
         }
+    }
+
+    for (uint32 Index = 0; Index < Store->AnimationCount; ++Index)
+    {
+        loaded_animation *Animation = &Store->Animations[Index];
+        Animation->SkeletonHandle = GetAssetSkeletonHandle(Store, Animation->Skeleton);
+        Assert(Animation->BoneCount == Store->Skeletons[Animation->SkeletonHandle].BoneCount);
     }
 }

@@ -1,8 +1,7 @@
 #if ENGINE_INTERNAL
 
 template <typename asset>
-internal bool32 KeepAssetHandles(asset_pack *Pack, uint32 *Next, const asset *Previous, uint32 Count,
-                                 asset_type Type, uint32 ImageLayers = 0)
+internal bool32 KeepAssetHandles(asset_pack *Pack, uint32 *Next, const asset *Previous, uint32 Count, asset_type Type, uint32 ImageLayers = 0)
 {
     for (uint32 Handle = 0; Handle < Count; ++Handle)
     {
@@ -82,7 +81,6 @@ internal bool32 RebuildGameAssets(game_memory *Memory, game_state *GameState, re
             ResetArena(&GameState->AssetArena);
             LoadAssetsFromEngaMemory(&GameState->Assets, &GameState->AssetArena, Built.Data, Built.Size);
             PushAssetsToRender(&GameState->Assets, Commands);
-            DebugLog("[assets] Rebuilt and reloaded %u assets.\n", Pack.Count);
         }
         else
         {
@@ -91,6 +89,7 @@ internal bool32 RebuildGameAssets(game_memory *Memory, game_state *GameState, re
     }
 
     Memory->PlatformFreeFileMemory(Built.Data);
+
     return Ready;
 }
 

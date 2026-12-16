@@ -75,15 +75,15 @@ internal void AddAsset(enga_asset_table *Table, asset_source Source)
 
         case Asset_Skeleton:
         {
-            RequireAsset(Source.Skeleton.JointCount);
+            RequireAsset(Source.Skeleton.BoneCount);
 
             Entry->Skeleton = Source.Skeleton;
-            Entry->Size     = (uint64)Source.Skeleton.JointCount * sizeof(enga_joint);
+            Entry->Size     = (uint64)Source.Skeleton.BoneCount * sizeof(enga_bone);
         } break;
 
         case Asset_Animation:
         {
-            RequireAsset(Source.Animation.ChannelCount);
+            RequireAsset(Source.Animation.BoneCount && Source.Animation.FrameCount);
 
             Entry->Animation = Source.Animation;
             Entry->Size      = AssetAnimationBytes(Source.Animation);
@@ -274,6 +274,7 @@ internal void LoadGLB(enga_asset_table *Table, memory_arena *Arena, const char *
     glb_file Glb = ParseGLB(Arena, Source.File.Data, Source.File.Size);
     RequireAsset(Glb.Root);
 
+    json_token *Nodes = JsonGet(Glb.Root, "nodes");
     json_token *Skins = JsonGet(Glb.Root, "skins");
 
     uint32 SkeletonCount = Skins ? Skins->Count : 0;
@@ -282,16 +283,15 @@ internal void LoadGLB(enga_asset_table *Table, memory_arena *Arena, const char *
     {
         glb_skeleton *Skeleton = &Skeletons[SkinIndex];
         *Skeleton = GLBSkinSkeleton(Arena, &Glb, JsonAt(Skins, SkinIndex));
-        RequireAsset(Skeleton->Name);
 
         asset_source SkeletonAsset = {};
-        SkeletonAsset.Type                = Asset_Skeleton;
-        SkeletonAsset.Name                = Skeleton->Name;
-        SkeletonAsset.Data                = Skeleton->Joints;
-        SkeletonAsset.Skeleton.JointCount = Skeleton->JointCount;
+        SkeletonAsset.Type               = Asset_Skeleton;
+        SkeletonAsset.Name               = Skeleton->Name;
+        SkeletonAsset.Data               = Skeleton->Bones;
+        SkeletonAsset.Skeleton.BoneCount = Skeleton->JointCount;
         AddAsset(Table, SkeletonAsset);
 
-        DebugLog("AssetBuilder: skeleton '%s' with %u joints\n", Skeleton->Name, Skeleton->JointCount);
+        DebugLog("AssetBuilder: skeleton '%s' with %u bones\n", Skeleton->Name, Skeleton->JointCount);
     }
 
     json_token *Meshes = JsonGet(Glb.Root, "meshes");
@@ -302,7 +302,18 @@ internal void LoadGLB(enga_asset_table *Table, memory_arena *Arena, const char *
         char *Name = JsonCString(JsonGet(Mesh, "name"));
         RequireAsset(Name);
 
-        glb_geometry Geometry = GLBMeshGeometry(Arena, &Glb, Mesh);
+        glb_skeleton *Skeleton = 0;
+        for (uint32 NodeIndex = 0; NodeIndex < (Nodes ? Nodes->Count : 0); ++NodeIndex)
+        {
+            json_token *Node = JsonAt(Nodes, NodeIndex);
+            uint32 SkinIndex = JsonU32(JsonGet(Node, "skin"), ENGA_JOINT_NONE);
+            if (JsonU32(JsonGet(Node, "mesh"), ENGA_JOINT_NONE) == MeshIndex && SkinIndex < SkeletonCount)
+            {
+                Skeleton = &Skeletons[SkinIndex];
+            }
+        }
+
+        glb_geometry Geometry = GLBMeshGeometry(Arena, &Glb, Mesh, Skeleton);
         RequireAsset(Geometry.Blob);
 
         asset_source MeshAsset = {};
@@ -311,7 +322,11 @@ internal void LoadGLB(enga_asset_table *Table, memory_arena *Arena, const char *
         MeshAsset.Data             = Geometry.Blob;
         MeshAsset.Mesh.VertexCount = Geometry.VertexCount;
         MeshAsset.Mesh.IndexCount  = Geometry.IndexCount;
-        MeshAsset.Mesh.IsSkinned   = (Geometry.Skin != 0);
+        MeshAsset.Mesh.BindingCount = Geometry.JointCount;
+        if (Geometry.JointCount)
+        {
+            AppendString(MeshAsset.Mesh.Skeleton, ENGA_MAX_ASSET_NAME, 0, Skeleton->Name);
+        }
         AddAsset(Table, MeshAsset);
     }
 
@@ -324,27 +339,26 @@ internal void LoadGLB(enga_asset_table *Table, memory_arena *Arena, const char *
         RequireAsset(Name);
 
         bool32 Added = false;
-        for (uint32 SkinIndex = 0; SkinIndex < SkeletonCount; ++SkinIndex)
+        for (uint32 SkinIndex = 0; SkinIndex < SkeletonCount && !Added; ++SkinIndex)
         {
-            glb_animation Clip = GLBSkeletonAnimation(Arena, &Glb, Animation, &Skeletons[SkinIndex]);
-            if (!Clip.Blob)
+            glb_animation Clip = GLBSampleAnimation(Arena, &Glb, Animation, &Skeletons[SkinIndex]);
+            if (!Clip.BonePoses)
             {
                 continue;
             }
 
             asset_source AnimationAsset = {};
-            AnimationAsset.Type                   = Asset_Animation;
-            AnimationAsset.Name                   = Name;
-            AnimationAsset.Data                   = Clip.Blob;
-            AnimationAsset.Animation.Duration     = Clip.Duration;
-            AnimationAsset.Animation.ChannelCount = Clip.ChannelCount;
-            AnimationAsset.Animation.FloatCount   = Clip.FloatCount;
+            AnimationAsset.Type                      = Asset_Animation;
+            AnimationAsset.Name                      = Name;
+            AnimationAsset.Data                      = Clip.BonePoses;
+            AnimationAsset.Animation.BoneCount       = Skeletons[SkinIndex].JointCount;
+            AnimationAsset.Animation.FrameCount      = Clip.FrameCount;
+            AnimationAsset.Animation.FramesPerSecond = ENGA_ANIMATION_FPS;
             AppendString(AnimationAsset.Animation.Skeleton, ENGA_MAX_ASSET_NAME, 0, Skeletons[SkinIndex].Name);
             AddAsset(Table, AnimationAsset);
             Added = true;
 
-            DebugLog("AssetBuilder: animation '%s' (%u channels, %.2fs) for skeleton '%s'\n", Name, Clip.ChannelCount, Clip.Duration, Skeletons[SkinIndex].Name);
-            break;
+            DebugLog("AssetBuilder: animation '%s' (%u frames) for skeleton '%s'\n", Name, Clip.FrameCount, Skeletons[SkinIndex].Name);
         }
 
         if (!Added)

@@ -16,7 +16,12 @@ struct loaded_mesh
     uint32 IndexCount;
     enga_vertex      *Vertices;
     uint32           *Indices;
-    enga_skin_vertex *SkinVertices;
+    uint32             BindingCount;
+    enga_skin_vertex  *SkinVertices;
+    enga_bone_binding *Bindings;
+    char               Skeleton[ENGA_MAX_ASSET_NAME];
+    uint32             SkeletonHandle;
+    uint32            *BindingBones;
     Vector3 BoundsMin;
     Vector3 BoundsMax;
 };
@@ -31,29 +36,28 @@ struct loaded_image
     image_format Format;
 };
 
-struct loaded_joint
+struct loaded_bone
 {
     char Name[ENGA_MAX_ASSET_NAME];
     uint32 Parent;
-    Matrix4 InverseBind;
-    transform BindPose;
 };
 
 struct loaded_skeleton
 {
     char Name[ENGA_MAX_ASSET_NAME];
-    uint32 JointCount;
-    loaded_joint *Joints;
+    uint32 BoneCount;
+    loaded_bone *Bones;
 };
 
 struct loaded_animation
 {
     char Name[ENGA_MAX_ASSET_NAME];
+    char Skeleton[ENGA_MAX_ASSET_NAME];
     uint32 SkeletonHandle;
-    real32 Duration;
-    uint32 ChannelCount;
-    enga_animation_channel *Channels;
-    real32 *Floats;
+    uint32 BoneCount;
+    uint32 FrameCount;
+    real32 FramesPerSecond;
+    transform *Frames;
 };
 
 struct asset_store

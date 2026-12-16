@@ -40,23 +40,11 @@ struct game_state
 #define ASSET_ARENA_SIZE      Megabytes(72)
 
 
-internal void AnimateEntities(entity_storage *Storage, asset_store *Assets, real32 dt)
+internal void AnimateEntities(entity_storage *Storage, real32 dt)
 {
     for (uint32 Index = 1; Index < Storage->Count; ++Index)
     {
-        entity *Entity = &Storage->Entities[Index];
-        if (Entity->AnimationHandle == ASSET_HANDLE_NONE)
-        {
-            continue;
-        }
-
-        real32 Duration = Assets->Animations[Entity->AnimationHandle].Duration;
-
-        Entity->AnimationTime += dt;
-        while (Duration > 0.0f && Entity->AnimationTime >= Duration)
-        {
-            Entity->AnimationTime -= Duration;
-        }
+        Storage->Entities[Index].AnimationTime += dt;
     }
 }
 
@@ -135,8 +123,9 @@ internal void BuildHero(game_state* GameState)
 
     entity *Hero = AddEntity(&GameState->Storage, Entity_Prop);
     Hero->Transform      = TransformAt(Vector3(2.5f, 0.0f, 0.0f));
-    Hero->MeshHandle     = TestMale;
-    Hero->MaterialParams = Params;
+    Hero->MeshHandle      = TestMale;
+    Hero->MaterialParams  = Params;
+    Hero->AnimationHandle = GetAssetAnimationHandle(Assets, "TestMaleRun");
 
     GameState->Hero = Hero->StorageIndex;
 }
@@ -220,7 +209,7 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
 #endif
 
     PushBindCamera(RenderCommands, CameraView(Camera), Camera->Position, Camera->FovY);
-    AnimateEntities(&GameState->Storage, &GameState->Assets, Controls->dtForFrame);
+    AnimateEntities(&GameState->Storage, Controls->dtForFrame);
 
     PushEntitiesToRender(&GameState->Storage, &GameState->Assets, &GameState->FrameArena, RenderCommands, Highlight);
 

@@ -2,15 +2,17 @@
 #define ENGAFORMAT_H
 
 #include "Types.h"
+#include "EngineMath.h"
 #include "ImageFormat.h"
 
 #define ENGA_MAGIC   (((uint32)'E') | ((uint32)'N' << 8) | ((uint32)'G' << 16) | ((uint32)'A' << 24))
-#define ENGA_VERSION 11
+#define ENGA_VERSION 13
 
 #define ENGA_MAX_ASSET_NAME 32
 
 #define ENGA_MAX_SKIN_INFLUENCES 4
 #define ENGA_JOINT_NONE          0xFFFFFFFF
+#define ENGA_ANIMATION_FPS       30.0f
 
 #define ENGA_ASSET_DIR  "..\\assets"
 #define ENGA_PACK_PATH  ENGA_ASSET_DIR "\\assets.enga"
@@ -29,43 +31,17 @@ struct enga_skin_vertex
     real32 Weights[ENGA_MAX_SKIN_INFLUENCES];
 };
 
-struct enga_joint
+struct enga_bone
 {
     char   Name[ENGA_MAX_ASSET_NAME];
     uint32 Parent;
-    real32 InverseBind[16];
-    real32 Translation[3];
-    real32 Rotation[4];
-    real32 Scale[3];
 };
 
-enum enga_channel_path
+struct enga_bone_binding
 {
-    ChannelPath_Translation = 0,
-    ChannelPath_Rotation,
-    ChannelPath_Scale,
+    char    BoneName[ENGA_MAX_ASSET_NAME];
+    Matrix4 InverseBind;
 };
-
-enum enga_channel_interpolation
-{
-    ChannelInterpolation_Linear = 0,
-    ChannelInterpolation_Step,
-};
-
-struct enga_animation_channel
-{
-    uint32 Joint;
-    uint32 Path;
-    uint32 Interpolation;
-    uint32 KeyCount;
-    uint32 FirstTime;
-    uint32 FirstValue;
-};
-
-inline uint32 EngaChannelComponentCount(enga_channel_path Path)
-{
-    return (Path == ChannelPath_Rotation) ? 4u : 3u;
-}
 
 enum asset_type
 {
@@ -89,15 +65,16 @@ struct asset_mesh_info
 {
     uint32 VertexCount;
     uint32 IndexCount;
-    bool32 IsSkinned;
+    uint32 BindingCount;
+    char   Skeleton[ENGA_MAX_ASSET_NAME];
 };
 
 inline uint64 AssetMeshBytes(asset_mesh_info Mesh)
 {
     uint64 Result = (uint64)Mesh.VertexCount * sizeof(enga_vertex) + (uint64)Mesh.IndexCount * sizeof(uint32);
-    if (Mesh.IsSkinned)
+    if (Mesh.BindingCount)
     {
-        Result += (uint64)Mesh.VertexCount * sizeof(enga_skin_vertex);
+        Result += (uint64)Mesh.VertexCount * sizeof(enga_skin_vertex) + (uint64)Mesh.BindingCount * sizeof(enga_bone_binding);
     }
 
     return Result;
@@ -105,20 +82,20 @@ inline uint64 AssetMeshBytes(asset_mesh_info Mesh)
 
 struct asset_skeleton_info
 {
-    uint32 JointCount;
+    uint32 BoneCount;
 };
 
 struct asset_animation_info
 {
     char   Skeleton[ENGA_MAX_ASSET_NAME];
-    real32 Duration;
-    uint32 ChannelCount;
-    uint32 FloatCount;
+    uint32 BoneCount;
+    uint32 FrameCount;
+    real32 FramesPerSecond;
 };
 
 inline uint64 AssetAnimationBytes(asset_animation_info Animation)
 {
-    return (uint64)Animation.ChannelCount * sizeof(enga_animation_channel) + (uint64)Animation.FloatCount * sizeof(real32);
+    return (uint64)Animation.BoneCount * Animation.FrameCount * sizeof(transform);
 }
 
 struct asset_image_info
