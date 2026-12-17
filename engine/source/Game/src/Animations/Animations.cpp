@@ -1,6 +1,6 @@
 #pragma once
 
-internal void SampleAnimation(loaded_animation *Animation, real32 Time, transform *Poses)
+internal void SampleAnimation(loaded_animation *Animation, real32 Time, transform *LocalPose)
 {
     real32 Frame  = Time * Animation->FramesPerSecond;
     uint32 FrameA = (uint32)Frame % Animation->FrameCount;
@@ -12,16 +12,16 @@ internal void SampleAnimation(loaded_animation *Animation, real32 Time, transfor
 
     for (uint32 BoneIndex = 0; BoneIndex < Animation->BoneCount; ++BoneIndex)
     {
-        Poses[BoneIndex] = TransformLerp(PoseA[BoneIndex], PoseB[BoneIndex], T);
+        LocalPose[BoneIndex] = TransformLerp(PoseA[BoneIndex], PoseB[BoneIndex], T);
     }
 }
 
-internal void BonesToModelSpace(loaded_skeleton *Skeleton, transform *Poses, Matrix4 *ModelSpace)
+internal void BonesToModelSpace(loaded_skeleton *Skeleton, transform *LocalPose, Matrix4 *ModelSpace)
 {
     for (uint32 BoneIndex = 0; BoneIndex < Skeleton->BoneCount; ++BoneIndex)
     {
         uint32  Parent = Skeleton->Bones[BoneIndex].Parent;
-        Matrix4 Local  = Mat4FromTransform(Poses[BoneIndex]);
+        Matrix4 Local  = Mat4FromTransform(LocalPose[BoneIndex]);
 
         ModelSpace[BoneIndex] = (Parent == ENGA_JOINT_NONE) ? Local : Mat4Multiply(ModelSpace[Parent], Local);
     }
@@ -35,10 +35,10 @@ internal enga_vertex *AssetPoseMesh(asset_store *Store, memory_arena *Arena, uin
 
     loaded_skeleton *Skeleton = &Store->Skeletons[Mesh->SkeletonHandle];
 
-    transform *Poses = PushArray(Arena, Skeleton->BoneCount, transform);
+    transform *LocalPose = PushArray(Arena, Skeleton->BoneCount, transform);
     Matrix4   *ModelSpace = PushArray(Arena, Skeleton->BoneCount, Matrix4);
-    SampleAnimation(Animation, Time, Poses);
-    BonesToModelSpace(Skeleton, Poses, ModelSpace);
+    SampleAnimation(Animation, Time, LocalPose);
+    BonesToModelSpace(Skeleton, LocalPose, ModelSpace);
 
     Matrix4 *Skin = PushArray(Arena, Mesh->BindingCount, Matrix4);
     for (uint32 Binding = 0; Binding < Mesh->BindingCount; ++Binding)

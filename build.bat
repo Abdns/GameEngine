@@ -157,6 +157,7 @@ set CommonCompilerFlags=-MTd^
  -I..\engine\source\Game\src\Editor^
  -I..\engine\source\Game\src\UI^
  -I..\engine\source\Game\src\Physics^
+ -I..\engine\source\Game\src\Animations^
  -I..\engine\source\Platform\PlatformApi^
  -I..\engine\source\Platform\win32\include^
  -I..\engine\source\Platform\win32\src^

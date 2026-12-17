@@ -10,6 +10,7 @@
     <Filter Include="engine\source\Core" />
     <Filter Include="engine\source\Game" />
     <Filter Include="engine\source\Game\src" />
+    <Filter Include="engine\source\Game\src\Animations" />
     <Filter Include="engine\source\Game\src\Assets" />
     <Filter Include="engine\source\Game\src\Editor" />
     <Filter Include="engine\source\Game\src\Physics" />
@@ -80,8 +81,8 @@
     <ClInclude Include="..\engine\source\Core\Types.h">
       <Filter>engine\source\Core</Filter>
     </ClInclude>
-    <ClInclude Include="..\engine\source\Game\src\Assets\AssetAnimation.cpp">
-      <Filter>engine\source\Game\src\Assets</Filter>
+    <ClInclude Include="..\engine\source\Game\src\Animations\Animations.cpp">
+      <Filter>engine\source\Game\src\Animations</Filter>
     </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\Assets\AssetImport.cpp">
       <Filter>engine\source\Game\src\Assets</Filter>
