@@ -31,26 +31,26 @@ internal enga_vertex *AssetPoseMesh(asset_store *Store, memory_arena *Arena, uin
 {
     loaded_mesh      *Mesh      = &Store->Meshes[MeshHandle];
     loaded_animation *Animation = &Store->Animations[AnimationHandle];
-    Assert(Mesh->SkeletonHandle == Animation->SkeletonHandle);
+    Assert(Mesh->Skin.SkeletonHandle == Animation->SkeletonHandle);
 
-    loaded_skeleton *Skeleton = &Store->Skeletons[Mesh->SkeletonHandle];
+    loaded_skeleton *Skeleton = &Store->Skeletons[Mesh->Skin.SkeletonHandle];
 
     transform *LocalPose = PushArray(Arena, Skeleton->BoneCount, transform);
     Matrix4   *ModelSpace = PushArray(Arena, Skeleton->BoneCount, Matrix4);
     SampleAnimation(Animation, Time, LocalPose);
     BonesToModelSpace(Skeleton, LocalPose, ModelSpace);
 
-    Matrix4 *Skin = PushArray(Arena, Mesh->BindingCount, Matrix4);
-    for (uint32 Binding = 0; Binding < Mesh->BindingCount; ++Binding)
+    Matrix4 *Skin = PushArray(Arena, Mesh->Skin.BindPoseCount, Matrix4);
+    for (uint32 BindIndex = 0; BindIndex < Mesh->Skin.BindPoseCount; ++BindIndex)
     {
-        Skin[Binding] = Mat4Multiply(ModelSpace[Mesh->BindingBones[Binding]], Mesh->Bindings[Binding].InverseBind);
+        Skin[BindIndex] = Mat4Multiply(ModelSpace[Mesh->Skin.BindPoseBones[BindIndex]], Mesh->Skin.BindPose[BindIndex].InverseBind);
     }
 
     enga_vertex *Result = PushArray(Arena, Mesh->VertexCount, enga_vertex);
     for (uint32 VertexIndex = 0; VertexIndex < Mesh->VertexCount; ++VertexIndex)
     {
         enga_vertex      *Source  = &Mesh->Vertices[VertexIndex];
-        enga_skin_vertex *Weights = &Mesh->SkinVertices[VertexIndex];
+        enga_skin_vertex *Weights = &Mesh->Skin.VertexWeights[VertexIndex];
 
         Vector3 Position = Vector3(Source->Pos[0], Source->Pos[1], Source->Pos[2]);
         Vector3 Normal   = Vector3(Source->Normal[0], Source->Normal[1], Source->Normal[2]);

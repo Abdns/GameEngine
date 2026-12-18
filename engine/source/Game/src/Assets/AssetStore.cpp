@@ -9,6 +9,16 @@
 
 #define ASSET_HANDLE_NONE 0xFFFFFFFF
 
+struct loaded_skin
+{
+    uint32             BindPoseCount;
+    enga_skin_vertex  *VertexWeights;
+    enga_bone_binding *BindPose;
+    char               Skeleton[ENGA_MAX_ASSET_NAME];
+    uint32             SkeletonHandle;
+    uint32            *BindPoseBones;
+};
+
 struct loaded_mesh
 {
     char Name[ENGA_MAX_ASSET_NAME];
@@ -16,12 +26,7 @@ struct loaded_mesh
     uint32 IndexCount;
     enga_vertex      *Vertices;
     uint32           *Indices;
-    uint32             BindingCount;
-    enga_skin_vertex  *SkinVertices;
-    enga_bone_binding *Bindings;
-    char               Skeleton[ENGA_MAX_ASSET_NAME];
-    uint32             SkeletonHandle;
-    uint32            *BindingBones;
+    loaded_skin Skin;
     Vector3 BoundsMin;
     Vector3 BoundsMax;
 };
@@ -36,17 +41,11 @@ struct loaded_image
     image_format Format;
 };
 
-struct loaded_bone
-{
-    char Name[ENGA_MAX_ASSET_NAME];
-    uint32 Parent;
-};
-
 struct loaded_skeleton
 {
     char Name[ENGA_MAX_ASSET_NAME];
     uint32 BoneCount;
-    loaded_bone *Bones;
+    enga_bone *Bones;
 };
 
 struct loaded_animation

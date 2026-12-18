@@ -103,12 +103,12 @@ internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, 
                 uint8 *Bytes = (uint8 *)CopyAssetData(Arena, Data, ByteSize);
                 Mesh->Vertices = (enga_vertex *)Bytes;
                 Mesh->Indices  = (uint32 *)(Bytes + (memory_size)Mesh->VertexCount * sizeof(enga_vertex));
-                Mesh->BindingCount = Entry->Mesh.BindingCount;
-                if (Mesh->BindingCount)
+                Mesh->Skin.BindPoseCount = Entry->Mesh.BindingCount;
+                if (Mesh->Skin.BindPoseCount)
                 {
-                    Mesh->SkinVertices = (enga_skin_vertex *)(Mesh->Indices + Mesh->IndexCount);
-                    Mesh->Bindings     = (enga_bone_binding *)(Mesh->SkinVertices + Mesh->VertexCount);
-                    AppendString(Mesh->Skeleton, sizeof(Mesh->Skeleton), 0, Entry->Mesh.Skeleton);
+                    Mesh->Skin.VertexWeights = (enga_skin_vertex *)(Mesh->Indices + Mesh->IndexCount);
+                    Mesh->Skin.BindPose     = (enga_bone_binding *)(Mesh->Skin.VertexWeights + Mesh->VertexCount);
+                    AppendString(Mesh->Skin.Skeleton, sizeof(Mesh->Skin.Skeleton), 0, Entry->Mesh.Skeleton);
                 }
 
                 Mesh->BoundsMin = Vector3( REAL32_LARGE,  REAL32_LARGE,  REAL32_LARGE);
@@ -153,15 +153,12 @@ internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, 
                 *Skeleton = {};
                 AppendString(Skeleton->Name, sizeof(Skeleton->Name), 0, Entry->Name);
                 Skeleton->BoneCount = Entry->Skeleton.BoneCount;
-                Skeleton->Bones     = PushArray(Arena, Skeleton->BoneCount, loaded_bone);
+                Skeleton->Bones     = (enga_bone *)Data;
 
-                enga_bone *Source = (enga_bone *)Data;
                 for (uint32 BoneIndex = 0; BoneIndex < Skeleton->BoneCount; ++BoneIndex)
                 {
-                    loaded_bone *Bone = &Skeleton->Bones[BoneIndex];
-                    AppendString(Bone->Name, sizeof(Bone->Name), 0, Source[BoneIndex].Name);
-                    Bone->Parent = Source[BoneIndex].Parent;
-                    Assert(Bone->Parent == ENGA_JOINT_NONE || Bone->Parent < BoneIndex);
+                    uint32 Parent = Skeleton->Bones[BoneIndex].Parent;
+                    Assert(Parent == ENGA_JOINT_NONE || Parent < BoneIndex);
                 }
             } break;
 
@@ -190,19 +187,19 @@ internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, 
     for (uint32 Index = 0; Index < Store->MeshCount; ++Index)
     {
         loaded_mesh *Mesh = &Store->Meshes[Index];
-        if (!Mesh->BindingCount)
+        if (!Mesh->Skin.BindPoseCount)
         {
             continue;
         }
 
-        Mesh->SkeletonHandle = GetAssetSkeletonHandle(Store, Mesh->Skeleton);
-        loaded_skeleton *Skeleton = &Store->Skeletons[Mesh->SkeletonHandle];
+        Mesh->Skin.SkeletonHandle = GetAssetSkeletonHandle(Store, Mesh->Skin.Skeleton);
+        loaded_skeleton *Skeleton = &Store->Skeletons[Mesh->Skin.SkeletonHandle];
 
-        Mesh->BindingBones = PushArray(Arena, Mesh->BindingCount, uint32);
-        for (uint32 Binding = 0; Binding < Mesh->BindingCount; ++Binding)
+        Mesh->Skin.BindPoseBones = PushArray(Arena, Mesh->Skin.BindPoseCount, uint32);
+        for (uint32 BindIndex = 0; BindIndex < Mesh->Skin.BindPoseCount; ++BindIndex)
         {
-            Mesh->BindingBones[Binding] = AssetHandleByName(Skeleton->Bones, Skeleton->BoneCount, Mesh->Bindings[Binding].BoneName);
-            Assert(Mesh->BindingBones[Binding] != ASSET_HANDLE_NONE);
+            Mesh->Skin.BindPoseBones[BindIndex] = AssetHandleByName(Skeleton->Bones, Skeleton->BoneCount, Mesh->Skin.BindPose[BindIndex].BoneName);
+            Assert(Mesh->Skin.BindPoseBones[BindIndex] != ASSET_HANDLE_NONE);
         }
     }
 
