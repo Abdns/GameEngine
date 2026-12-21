@@ -31,14 +31,15 @@ struct game_state
     uint32 Hero;
 };
 
+#define FRAME_ARENA_SIZE      Megabytes(8)
+#define ASSET_ARENA_SIZE      Megabytes(72)
+
 #include "AssetImport.cpp"
 #include "SaveLoad/Parser.cpp"
 #include "SaveLoad/SaveLoad.cpp"
 #include "DebugEditor.cpp"
 
-#define FRAME_ARENA_SIZE      Megabytes(8)
-#define ASSET_ARENA_SIZE      Megabytes(72)
-
+#include "TimeRewind.cpp"
 
 internal void AnimateEntities(entity_storage *Storage, real32 dt)
 {

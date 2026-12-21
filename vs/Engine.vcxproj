@@ -65,6 +65,7 @@
     <ClInclude Include="..\engine\source\Game\src\Physics\Collider.cpp" />
     <ClInclude Include="..\engine\source\Game\src\SaveLoad\Parser.cpp" />
     <ClInclude Include="..\engine\source\Game\src\SaveLoad\SaveLoad.cpp" />
+    <ClInclude Include="..\engine\source\Game\src\TimeRewind.cpp" />
     <ClInclude Include="..\engine\source\Game\src\UI\Text.cpp" />
     <ClInclude Include="..\engine\source\Game\src\UI\UI.cpp" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\shaders\interop\ShaderData.h" />

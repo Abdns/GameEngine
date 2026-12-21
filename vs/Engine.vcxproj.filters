@@ -132,6 +132,9 @@
     <ClInclude Include="..\engine\source\Game\src\SaveLoad\SaveLoad.cpp">
       <Filter>engine\source\Game\src\SaveLoad</Filter>
     </ClInclude>
+    <ClInclude Include="..\engine\source\Game\src\TimeRewind.cpp">
+      <Filter>engine\source\Game\src</Filter>
+    </ClInclude>
     <ClInclude Include="..\engine\source\Game\src\UI\Text.cpp">
       <Filter>engine\source\Game\src\UI</Filter>
     </ClInclude>
