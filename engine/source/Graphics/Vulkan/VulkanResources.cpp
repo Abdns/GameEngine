@@ -1,10 +1,44 @@
 #include "Vulkan.h"
 
-#define FRAME_BUFFER_SIZE     Megabytes(2)
+#define DRAW_BUFFER_SIZE      Megabytes(24)
+#define MAX_MESHES            256
 
 #define PIPELINE_PUSH_STAGES  (VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT)
 #define HEAP_STAGES           VK_SHADER_STAGE_FRAGMENT_BIT
 #define HEAP_BUFFER_USAGE     (VK_BUFFER_USAGE_RESOURCE_DESCRIPTOR_BUFFER_BIT_EXT | VK_BUFFER_USAGE_SAMPLER_DESCRIPTOR_BUFFER_BIT_EXT)
+
+struct gpu_mesh
+{
+    uint32 FirstVertex;
+    uint32 VertexCount;
+    uint32 FirstIndex;
+    uint32 IndexCount;
+};
+
+struct descriptor_heap
+{
+    VkDescriptorSetLayout Layout;
+    gpu_buffer         Buffer;
+
+    VkDeviceSize Offsets[BINDING_COUNT];
+};
+
+struct vulkan_resources
+{
+    descriptor_heap  Heap;
+    VkPipelineLayout PipelineLayout;
+    VkSampler        Sampler;
+
+    gpu_buffer VertexBuffer;
+    gpu_buffer IndexBuffer;
+    gpu_buffer DrawBuffers[MAX_FRAMES_IN_FLIGHT];
+    gpu_buffer GlobalsBuffer;
+
+    gpu_mesh       Meshes[MAX_MESHES];
+    gpu_image      Textures[MAX_TEXTURES];
+    gpu_image      Cubemaps[MAX_CUBEMAPS];
+    material       Materials[MAX_MATERIALS];
+};
 
 struct heap_binding_desc
 {

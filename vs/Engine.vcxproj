@@ -83,7 +83,6 @@
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanMemory.cpp" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanPasses.cpp" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanPipeline.cpp" />
-    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanRender.h" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanRenderer.cpp" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanResources.cpp" />
     <ClInclude Include="..\engine\source\Platform\PlatformApi\ImageFormat.h" />

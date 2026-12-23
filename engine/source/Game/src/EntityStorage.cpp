@@ -8,7 +8,7 @@
 #include "AssetStore.cpp"
 #include "Material.cpp"
 
-#define MAX_ENTITIES 4096
+#define MAX_ENTITIES 500
 #define MAX_PREFABS  64
 
 struct entity_storage

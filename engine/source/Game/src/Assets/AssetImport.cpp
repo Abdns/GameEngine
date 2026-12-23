@@ -80,8 +80,7 @@ internal bool32 RebuildGameAssets(game_memory *Memory, game_state *GameState, re
         {
             void *OldFile = GameState->Assets.File.Data;
             ResetArena(&GameState->AssetArena);
-            LoadAssetsFromEngaMemory(&GameState->Assets, &GameState->AssetArena, Built.Data, Built.Size);
-            PushAssetsToRender(&GameState->Assets, Commands);
+            LoadAssetsFromEngaMemory(&GameState->Assets, &GameState->AssetArena, Commands, Built.Data, Built.Size);
             Memory->PlatformFreeFileMemory(OldFile);
         }
         else

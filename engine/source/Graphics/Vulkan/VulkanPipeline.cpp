@@ -8,6 +8,21 @@ struct vulkan_shader
     file_data frag;
 };
 
+struct render_pipeline
+{
+    pipline_state DefaultState;
+
+    VkShaderEXT Vert;
+    VkShaderEXT Frag;
+};
+
+struct vulkan_pipelines
+{
+    render_pipeline Render[Pipeline_Count];
+    uint64 ShaderWriteTime;
+    uint64 NextShaderCheck;
+};
+
 internal vulkan_shader LoadShader(const char *name)
 {
     vulkan_shader shader = {};
@@ -40,10 +55,10 @@ internal render_pipeline CreateRenderPipeline(vulkan_context *context, vulkan_re
 {
     const char *shaderName = pipline_shader(Type);
     render_pipeline pipeline = {};
-    pipeline.DefaultState.CullMode   = VK_CULL_MODE_NONE;
-    pipeline.DefaultState.DepthTest  = VK_FALSE;
-    pipeline.DefaultState.DepthWrite = VK_FALSE;
-    pipeline.DefaultState.AlphaBlend = (Type == Pipeline_UIRect);
+    pipeline.DefaultState.CullMode   = Cull_None;
+    pipeline.DefaultState.BlendMode  = (Type == Pipeline_UIRect) ? Blend_Alpha : Blend_Opaque;
+    pipeline.DefaultState.DepthTest  = false;
+    pipeline.DefaultState.DepthWrite = false;
 
     VkDescriptorSetLayout heapLayout = res->Heap.Layout;
 

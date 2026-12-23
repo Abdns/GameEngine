@@ -63,9 +63,10 @@ struct asset_store
 {
     file_data File;
 
-    loaded_mesh      *Meshes;
-    loaded_image     *Textures;
-    loaded_image     *Cubemaps;
+    loaded_mesh  Meshes[CommandCapacity(Load_Mesh)];
+    loaded_image Textures[CommandCapacity(Load_Texture)];
+    loaded_image Cubemaps[CommandCapacity(Load_Cubemap)];
+
     loaded_skeleton  *Skeletons;
     loaded_animation *Animations;
 
@@ -130,25 +131,49 @@ internal uint32 GetAssetAnimationHandle(asset_store *Store, const char *Name)
     return Handle;
 }
 
-internal void PushAssetsToRender(asset_store* Assets, render_commands* Commands)
+internal uint32 AddMesh(asset_store *Store, render_commands *Commands, loaded_mesh Mesh)
 {
-    for (uint32 Handle = 0; Handle < Assets->MeshCount; ++Handle)
+    Assert(Store->MeshCount < ArrayCount(Store->Meshes));
+
+    Mesh.BoundsMin = Vector3( REAL32_LARGE,  REAL32_LARGE,  REAL32_LARGE);
+    Mesh.BoundsMax = Vector3(-REAL32_LARGE, -REAL32_LARGE, -REAL32_LARGE);
+    for (uint32 VertexIndex = 0; VertexIndex < Mesh.VertexCount; ++VertexIndex)
     {
-        loaded_mesh* Mesh = &Assets->Meshes[Handle];
-        PushLoadMesh(Commands, Handle, Mesh->Vertices, Mesh->VertexCount, Mesh->Indices, Mesh->IndexCount);
+        Vector3 P = EngaVertexPosition(&Mesh.Vertices[VertexIndex]);
+        for (int Axis = 0; Axis < 3; ++Axis)
+        {
+            Mesh.BoundsMin.Elements[Axis] = Minimum(Mesh.BoundsMin.Elements[Axis], P.Elements[Axis]);
+            Mesh.BoundsMax.Elements[Axis] = Maximum(Mesh.BoundsMax.Elements[Axis], P.Elements[Axis]);
+        }
     }
 
-    for (uint32 Handle = 0; Handle < Assets->TextureCount; ++Handle)
-    {
-        loaded_image* Texture = &Assets->Textures[Handle];
-        PushLoadTexture(Commands, Handle, Texture->Pixels, Texture->Width, Texture->Height, Texture->SRGB, Texture->Format);
-    }
+    uint32 Handle = Store->MeshCount++;
+    Store->Meshes[Handle] = Mesh;
+    PushLoadMesh(Commands, Handle, Mesh.Vertices, Mesh.VertexCount, Mesh.Indices, Mesh.IndexCount);
 
-    for (uint32 Handle = 0; Handle < Assets->CubemapCount; ++Handle)
-    {
-        loaded_image* Cubemap = &Assets->Cubemaps[Handle];
-        PushLoadCubemap(Commands, Handle, Cubemap->Pixels, Cubemap->Width, Cubemap->Format);
-    }
+    return Handle;
+}
+
+internal uint32 AddTexture(asset_store *Store, render_commands *Commands, loaded_image Image)
+{
+    Assert(Store->TextureCount < ArrayCount(Store->Textures));
+
+    uint32 Handle = Store->TextureCount++;
+    Store->Textures[Handle] = Image;
+    PushLoadTexture(Commands, Handle, Image.Pixels, Image.Width, Image.Height, Image.SRGB, Image.Format);
+
+    return Handle;
+}
+
+internal uint32 AddCubemap(asset_store *Store, render_commands *Commands, loaded_image Image)
+{
+    Assert(Store->CubemapCount < ArrayCount(Store->Cubemaps));
+
+    uint32 Handle = Store->CubemapCount++;
+    Store->Cubemaps[Handle] = Image;
+    PushLoadCubemap(Commands, Handle, Image.Pixels, Image.Width, Image.Format);
+
+    return Handle;
 }
 
 #include "AssetReadWrite.cpp"

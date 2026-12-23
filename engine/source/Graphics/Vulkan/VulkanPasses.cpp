@@ -7,6 +7,13 @@ enum depth_mode
     Depth_Load,
 };
 
+struct frame_targets
+{
+    gpu_image Depth;
+    gpu_image Scene;
+    gpu_image Post;
+};
+
 internal gpu_image CreateDepthTarget(vulkan_context *context, VkCommandBuffer cmd)
 {
     VkFormat depthFormat = VK_FORMAT_D32_SFLOAT;

@@ -6,40 +6,93 @@
 #include "Memory.h"
 #include "PlatformAPI.h"
 #include "EntityStorage.cpp"
+#include "GameInput.cpp"
 
-#define MAX_REWIND_FRAMES 100
-#define MAX_SNAPS (MAX_REWIND_FRAMES * MAX_ENTITIES)
+#define TRACK_INTERVAL 0.1f
+#define MAX_TRACK_SAMPLES 1000
+#define MAX_GHOSTS 16
 
-struct entitySnapshot
+struct track_sample
 {
-	uint32 Id;
+	real32    Time;
 	transform Transform;
+	real32    AnimationTime;
 };
 
-struct snapshots
+struct hero_track
 {
-	uint32 Count;
-	entitySnapshot Snapshots[MAX_SNAPS];
+	uint32       Count;
+	uint32       Entity;
+	track_sample Samples[MAX_TRACK_SAMPLES];
 };
 
-internal void TakeSnapshot(entity_storage *storage, snapshots *snaps)
+struct TimeLoop
 {
-	uint32 SnapIndex = snaps->Count++;
+	real32         Time;
+	entity_storage Start;
+	uint32         GhostCount;
+	hero_track     Ghosts[MAX_GHOSTS];
+	hero_track     Current;
+};
 
-	if (snaps->Count <= MAX_SNAPS)
+
+internal void TakeSnapshot(entity_storage *storage, TimeLoop *loop)
+{
+	loop->Start = loop->Start = *storage;
+	loop->Time = 0.0f;
+}
+
+internal void Replay(entity_storage* storage, TimeLoop* loop, uint32 HeroIndex)
+{
+	if (loop->Current.Count && loop->GhostCount < MAX_GHOSTS)
 	{
-		for (uint32 EntityIndex = 0; EntityIndex < storage->Count; EntityIndex++)
+		loop->Ghosts[loop->GhostCount++] = loop->Current;
+	}
+
+	*storage = loop->Start;
+	loop->Current.Count = 0;
+	loop->Time = 0.0f;
+
+	for (uint32 GhostIndex = 0; GhostIndex < loop->GhostCount; ++GhostIndex)
+	{
+		hero_track* Track = &loop->Ghosts[GhostIndex];
+		Track->Entity = CopyEntity(storage, HeroIndex);
+		Assert(Track->Entity != ENTITY_STORAGE_NONE);
+	}
+}
+
+internal void PlayGhosts(entity_storage* storage, TimeLoop* loop)
+{
+	for (uint32 GhostIndex = 0; GhostIndex < loop->GhostCount; ++GhostIndex)
+	{
+		hero_track* Track = &loop->Ghosts[GhostIndex];
+
+		uint32 Next = 0;
+		while (Next < Track->Count && Track->Samples[Next].Time <= loop->Time) 
 		{
-			uint32 EntityInSnap = EntityIndex * SnapIndex;
-
-			ZeroStruct(snaps->Snapshots[EntityInSnap]);
-			entitySnapshot *snap = &snaps->Snapshots[EntityInSnap];
-
-			entity *entity = &storage->Entities[EntityIndex];
-
-			snap->Id = entity->Id;
-			snap->Transform = entity->Transform;
+			++Next;
 		}
 
+		track_sample* A = &Track->Samples[Next > 0 ? Next - 1 : 0];
+		track_sample* B = &Track->Samples[Next < Track->Count ? Next : Track->Count - 1];
+		real32 T = (A != B) ? (loop->Time - A->Time) / (B->Time - A->Time) : 0.0f;
+
+		entity* Ghost = GetEntity(storage, Track->Entity);
+		Ghost->Transform = TransformLerp(A->Transform, B->Transform, T);
+		Ghost->AnimationTime = A->AnimationTime + T * (B->AnimationTime - A->AnimationTime);
+	}
+}
+
+internal void Record(entity* Hero, TimeLoop* loop, game_time* Time)
+{
+	loop->Time += Time->Delta;
+
+	hero_track* Track = &loop->Current;
+	if (Track->Count < MAX_TRACK_SAMPLES && loop->Time >= Track->Count * TRACK_INTERVAL)
+	{
+		track_sample* Sample = &Track->Samples[Track->Count++];
+		Sample->Time = loop->Time;
+		Sample->Transform = Hero->Transform;
+		Sample->AnimationTime = Hero->AnimationTime;
 	}
 }

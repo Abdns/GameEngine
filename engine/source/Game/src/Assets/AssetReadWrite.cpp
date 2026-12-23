@@ -37,7 +37,7 @@ internal void *AssetPackData(asset_pack *Pack, asset_descriptor *Entry)
     return Pack->Data + Entry->Offset;
 }
 
-internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, void *AssetsData, uint32 AssetsSize)
+internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, render_commands *Commands, void *AssetsData, uint32 AssetsSize)
 {
     ZeroStruct(*Store);
     Store->File = { AssetsData, AssetsSize };
@@ -48,23 +48,14 @@ internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, 
         asset_descriptor *Entry = &Assets.Entries[Index];
         switch ((asset_type)Entry->Type)
         {
-            case Asset_Mesh:      ++Store->MeshCount;      break;
             case Asset_Skeleton:  ++Store->SkeletonCount;  break;
             case Asset_Animation: ++Store->AnimationCount; break;
-            case Asset_Image:
-            {
-                if (Entry->Image.Layers == 6) ++Store->CubemapCount;
-                else                         ++Store->TextureCount;
-            } break;
         }
     }
 
-    Store->Meshes     = PushArrayAligned(Arena, Store->MeshCount, loaded_mesh, alignof(loaded_mesh));
-    Store->Textures   = PushArrayAligned(Arena, Store->TextureCount, loaded_image, alignof(loaded_image));
-    Store->Cubemaps   = PushArrayAligned(Arena, Store->CubemapCount, loaded_image, alignof(loaded_image));
     Store->Skeletons  = PushArrayAligned(Arena, Store->SkeletonCount, loaded_skeleton, alignof(loaded_skeleton));
     Store->Animations = PushArrayAligned(Arena, Store->AnimationCount, loaded_animation, alignof(loaded_animation));
-    Store->MeshCount = Store->TextureCount = Store->CubemapCount = Store->SkeletonCount = Store->AnimationCount = 0;
+    Store->SkeletonCount = Store->AnimationCount = 0;
 
     for (uint32 Index = 0; Index < Assets.Count; ++Index)
     {
@@ -88,34 +79,23 @@ internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, 
                     break;
                 }
 
-                loaded_mesh *Mesh = &Store->Meshes[Store->MeshCount++];
-                *Mesh = {};
-                AppendString(Mesh->Name, sizeof(Mesh->Name), 0, Entry->Name);
-                Mesh->VertexCount = Entry->Mesh.VertexCount;
-                Mesh->IndexCount  = Entry->Mesh.IndexCount;
+                loaded_mesh Mesh = {};
+                AppendString(Mesh.Name, sizeof(Mesh.Name), 0, Entry->Name);
+                Mesh.VertexCount = Entry->Mesh.VertexCount;
+                Mesh.IndexCount  = Entry->Mesh.IndexCount;
 
                 uint8 *Bytes = (uint8 *)Data;
-                Mesh->Vertices = (enga_vertex *)Bytes;
-                Mesh->Indices  = (uint32 *)(Bytes + (memory_size)Mesh->VertexCount * sizeof(enga_vertex));
-                Mesh->Skin.BindPoseCount = Entry->Mesh.BindingCount;
-                if (Mesh->Skin.BindPoseCount)
+                Mesh.Vertices = (enga_vertex *)Bytes;
+                Mesh.Indices  = (uint32 *)(Bytes + (memory_size)Mesh.VertexCount * sizeof(enga_vertex));
+                Mesh.Skin.BindPoseCount = Entry->Mesh.BindingCount;
+                if (Mesh.Skin.BindPoseCount)
                 {
-                    Mesh->Skin.VertexWeights = (enga_skin_vertex *)(Mesh->Indices + Mesh->IndexCount);
-                    Mesh->Skin.BindPose     = (enga_bone_binding *)(Mesh->Skin.VertexWeights + Mesh->VertexCount);
-                    AppendString(Mesh->Skin.Skeleton, sizeof(Mesh->Skin.Skeleton), 0, Entry->Mesh.Skeleton);
+                    Mesh.Skin.VertexWeights = (enga_skin_vertex *)(Mesh.Indices + Mesh.IndexCount);
+                    Mesh.Skin.BindPose     = (enga_bone_binding *)(Mesh.Skin.VertexWeights + Mesh.VertexCount);
+                    AppendString(Mesh.Skin.Skeleton, sizeof(Mesh.Skin.Skeleton), 0, Entry->Mesh.Skeleton);
                 }
 
-                Mesh->BoundsMin = Vector3( REAL32_LARGE,  REAL32_LARGE,  REAL32_LARGE);
-                Mesh->BoundsMax = Vector3(-REAL32_LARGE, -REAL32_LARGE, -REAL32_LARGE);
-                for (uint32 VertexIndex = 0; VertexIndex < Mesh->VertexCount; ++VertexIndex)
-                {
-                    Vector3 P = EngaVertexPosition(&Mesh->Vertices[VertexIndex]);
-                    for (int Axis = 0; Axis < 3; ++Axis)
-                    {
-                        Mesh->BoundsMin.Elements[Axis] = Minimum(Mesh->BoundsMin.Elements[Axis], P.Elements[Axis]);
-                        Mesh->BoundsMax.Elements[Axis] = Maximum(Mesh->BoundsMax.Elements[Axis], P.Elements[Axis]);
-                    }
-                }
+                AddMesh(Store, Commands, Mesh);
             } break;
 
             case Asset_Image:
@@ -127,14 +107,16 @@ internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, 
                 Assert(ByteSize <= Entry->Size);
                 if (ByteSize > Entry->Size) break;
 
-                loaded_image *Image = IsCubemap ? &Store->Cubemaps[Store->CubemapCount++] : &Store->Textures[Store->TextureCount++];
-                *Image = {};
-                AppendString(Image->Name, sizeof(Image->Name), 0, Entry->Name);
-                Image->Pixels = Data;
-                Image->Width  = Entry->Image.Width;
-                Image->Height = Height;
-                Image->SRGB   = Entry->Image.IsSRGB;
-                Image->Format = Format;
+                loaded_image Image = {};
+                AppendString(Image.Name, sizeof(Image.Name), 0, Entry->Name);
+                Image.Pixels = Data;
+                Image.Width  = Entry->Image.Width;
+                Image.Height = Height;
+                Image.SRGB   = Entry->Image.IsSRGB;
+                Image.Format = Format;
+
+                if (IsCubemap) AddCubemap(Store, Commands, Image);
+                else           AddTexture(Store, Commands, Image);
             } break;
 
             case Asset_Skeleton:

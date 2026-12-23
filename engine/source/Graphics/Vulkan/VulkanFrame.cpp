@@ -3,6 +3,16 @@
 #define PIPELINE_TOPOLOGY     VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST
 #define PIPELINE_FRONT_FACE   VK_FRONT_FACE_CLOCKWISE
 
+struct vulkan_frame
+{
+    VkCommandBuffer Cmd;
+    gpu_buffer_slice Globals;
+    uint32          ImageIndex;
+    uint32          Slot;
+    bool32          Ready;
+    bool32          NeedsResize;
+};
+
 internal VkCullModeFlags ToVulkanCullMode(cull_mode mode)
 {
     switch (mode)
@@ -15,34 +25,14 @@ internal VkCullModeFlags ToVulkanCullMode(cull_mode mode)
     return VK_CULL_MODE_NONE;
 }
 
-internal void ApplyRenderState(vulkan_context *context, VkCommandBuffer cmd, render_state *current, render_state *wanted)
+internal void ApplyRenderState(vulkan_context *context, VkCommandBuffer cmd, pipline_state *state)
 {
-    if (!current->Valid || current->CullMode != wanted->CullMode)
-    {
-        vkCmdSetCullMode(cmd, wanted->CullMode);
-        current->CullMode = wanted->CullMode;
-    }
+    VkBool32 blend = (state->BlendMode == Blend_Alpha) ? VK_TRUE : VK_FALSE;
 
-    if (!current->Valid || current->DepthTest != wanted->DepthTest)
-    {
-        vkCmdSetDepthTestEnable(cmd, wanted->DepthTest);
-        current->DepthTest = wanted->DepthTest;
-    }
-
-    if (!current->Valid || current->DepthWrite != wanted->DepthWrite)
-    {
-        vkCmdSetDepthWriteEnable(cmd, wanted->DepthWrite);
-        current->DepthWrite = wanted->DepthWrite;
-    }
-
-    if (!current->Valid || current->AlphaBlend != wanted->AlphaBlend)
-    {
-        VkBool32 enable = wanted->AlphaBlend;
-        context->CmdSetColorBlendEnableEXT(cmd, 0, 1, &enable);
-        current->AlphaBlend = wanted->AlphaBlend;
-    }
-
-    current->Valid = true;
+    vkCmdSetCullMode(cmd, ToVulkanCullMode(state->CullMode));
+    vkCmdSetDepthTestEnable(cmd, state->DepthTest ? VK_TRUE : VK_FALSE);
+    vkCmdSetDepthWriteEnable(cmd, state->DepthWrite ? VK_TRUE : VK_FALSE);
+    context->CmdSetColorBlendEnableEXT(cmd, 0, 1, &blend);
 }
 
 internal void ApplyFixedState(vulkan_context *context, VkCommandBuffer cmd)
@@ -92,13 +82,13 @@ internal void BindGlobals(VkCommandBuffer cmd, VkPipelineLayout layout, VkDevice
 }
 
 template <typename params_type>
-internal void PushDrawParams(VkCommandBuffer cmd, vulkan_resources *res, gpu_buffer *frameBuffer, const params_type &params)
+internal void PushDrawParams(VkCommandBuffer cmd, vulkan_resources *res, gpu_buffer *drawBuffer, const params_type &params)
 {
-    gpu_buffer_slice slice = BufferWrite(frameBuffer, &params, sizeof(params), 16);
+    gpu_buffer_slice slice = BufferWrite(drawBuffer, &params, sizeof(params), 16);
     BindParams(cmd, res->PipelineLayout, slice.Gpu);
 }
 
-internal void BindPipelineState(vulkan_context *context, VkCommandBuffer cmd, render_pipeline *pipeline, render_state *current, render_state *wanted)
+internal void BindPipelineState(vulkan_context *context, VkCommandBuffer cmd, render_pipeline *pipeline)
 {
     VkShaderStageFlagBits stages[2] = { VK_SHADER_STAGE_VERTEX_BIT, VK_SHADER_STAGE_FRAGMENT_BIT };
     VkShaderEXT shaders[2] = { pipeline->Vert, pipeline->Frag };
@@ -106,28 +96,22 @@ internal void BindPipelineState(vulkan_context *context, VkCommandBuffer cmd, re
     context->CmdBindShadersEXT(cmd, 2, stages, shaders);
 
     ApplyFixedState(context, cmd);
-
-    *wanted = pipeline->DefaultState;
-    current->Valid = false;
-
-    ApplyRenderState(context, cmd, current, wanted);
+    ApplyRenderState(context, cmd, &pipeline->DefaultState);
 }
 
-internal void DrawFullscreen(vulkan_context *context, VkCommandBuffer cmd, vulkan_resources *res, gpu_buffer *frameBuffer, render_pipeline *pipeline, uint32 textureSlot)
+internal void DrawFullscreen(vulkan_context *context, VkCommandBuffer cmd, vulkan_resources *res, gpu_buffer *drawBuffer, render_pipeline *pipeline, uint32 textureSlot)
 {
     if (pipeline->Vert == VK_NULL_HANDLE)
     {
         return;
     }
 
-    render_state current = {};
-    render_state wanted  = {};
-    BindPipelineState(context, cmd, pipeline, &current, &wanted);
+    BindPipelineState(context, cmd, pipeline);
 
     image_params params = {};
     params.TextureSlot = textureSlot;
 
-    PushDrawParams(cmd, res, frameBuffer, params);
+    PushDrawParams(cmd, res, drawBuffer, params);
 
     vkCmdDraw(cmd, 3, 1, 0, 0);
 }
@@ -168,7 +152,7 @@ internal vulkan_frame BeginFrame(vulkan_context *context, vulkan_resources *res)
         Frame.NeedsResize = true;
     }
 
-    ResetBuffer(&res->FrameBuffers[Frame.Slot]);
+    ResetBuffer(&res->DrawBuffers[Frame.Slot]);
 
     Frame.Globals = BufferSlot(&res->GlobalsBuffer, Frame.Slot, sizeof(frame_globals));
     *(frame_globals *)Frame.Globals.Cpu = {};

@@ -13,6 +13,7 @@
 #include "Material.cpp"
 #include "Text.cpp"
 #include "UI.cpp"
+#include "TimeRewind.cpp"
 
 struct game_state
 {
@@ -29,17 +30,16 @@ struct game_state
     game_input Controls;
 
     uint32 Hero;
+    TimeLoop Loop;
 };
 
-#define FRAME_ARENA_SIZE      Megabytes(8)
+#define FRAME_ARENA_SIZE      Megabytes(24)
 #define ASSET_ARENA_SIZE      Megabytes(72)
 
 #include "AssetImport.cpp"
 #include "SaveLoad/Parser.cpp"
 #include "SaveLoad/SaveLoad.cpp"
 #include "DebugEditor.cpp"
-
-#include "TimeRewind.cpp"
 
 internal void AnimateEntities(entity_storage *Storage, real32 dt)
 {
@@ -136,9 +136,18 @@ internal void UpdateHero(game_state* GameState, game_input* Input)
     if (!Input->Debug)
     {
         Vector3 vec = Vector3(Input->MoveAxis.X, 0, -Input->MoveAxis.Z);
+        if (LengthSq(vec) > 1.0f) vec = Normalize(vec);
 
         entity *player = GetEntity(&GameState->Storage, GameState->Hero);
-        player->Transform.Position += vec * Input->dtForFrame * 4;
+        player->Transform.Position += vec * Input->Time.Delta * 4;
+
+        if (LengthSq(vec) > 0.0f)
+        {
+            real32 Angle = ATan2(vec.X, vec.Z);
+            Quaternion Target = QuatFromAxisAngle(Vector3(0, 1, 0), Angle);
+            real32 T = Clamp01(10.0f * Input->Time.Delta);
+            player->Transform.Orientation = QuatNLerp(player->Transform.Orientation, Target, T);
+        }
     }
 }
 
@@ -159,9 +168,7 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
     SubArena(&GameState->FrameArena, WorldArena, FRAME_ARENA_SIZE);
     SubArena(&GameState->AssetArena, WorldArena, ASSET_ARENA_SIZE);
 
-    LoadAssetsFromEnga(Memory, GameState);
-    asset_store *Assets = &GameState->Assets;
-    PushAssetsToRender(Assets, RenderCommands);
+    LoadAssetsFromEnga(Memory, GameState, RenderCommands);
 
     GameState->Materials = PushStruct(WorldArena, materials);
 
@@ -179,6 +186,7 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
     
     BuildTestScene(GameState);
     BuildHero(GameState);
+    TakeSnapshot(&GameState->Storage, &GameState->Loop);
     PushMaterialsToRender(GameState->Materials, RenderCommands);
 }
 
@@ -201,6 +209,11 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
 
     BindInput(Controls, Input);
 
+    if (Input->Keys['R'].EndedDown && Input->Keys['R'].HalfTransitionCount)
+    {
+        Replay(&GameState->Storage, &GameState->Loop, GameState->Hero);
+    }
+
     UpdateHero(GameState, Controls);
     UpdateCamera(Camera, Controls);
 
@@ -210,7 +223,9 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
 #endif
 
     PushBindCamera(RenderCommands, CameraView(Camera), Camera->Position, Camera->FovY);
-    AnimateEntities(&GameState->Storage, Controls->dtForFrame);
+    AnimateEntities(&GameState->Storage, Controls->Time.Delta);
+    Record(GetEntity(&GameState->Storage, GameState->Hero), &GameState->Loop, &Controls->Time);
+    PlayGhosts(&GameState->Storage, &GameState->Loop);
 
     PushEntitiesToRender(&GameState->Storage, &GameState->Assets, &GameState->FrameArena, RenderCommands, Highlight);
 

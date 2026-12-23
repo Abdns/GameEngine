@@ -2,21 +2,15 @@
 #define ENTITY_FILES_PATH "..\\saves\\entities\\"
 #define PREFAB_FILES_PATH "..\\saves\\prefabs\\"
 
-internal void LoadAssetsFromEnga(game_memory* Memory, game_state* GameState)
+internal void LoadAssetsFromEnga(game_memory* Memory, game_state* GameState, render_commands* Commands)
 {
     file_data EngaFile = Memory->PlatformReadEntireFile(ENGA_PACK_PATH);
-    LoadAssetsFromEngaMemory(&GameState->Assets, &GameState->AssetArena, EngaFile.Data, EngaFile.Size);
+    LoadAssetsFromEngaMemory(&GameState->Assets, &GameState->AssetArena, Commands, EngaFile.Data, EngaFile.Size);
 }
 
-internal bool32 SaveGame(game_memory* Memory, const char* Filename, void* Buffer, uint32 BufferSize)
+internal bool32 SaveGame(game_memory* Memory, game_state* GameState)
 {
-    char FilePath[256];
-    uint32 cursor = AppendString(FilePath, ArrayCount(FilePath), 0, SAVE_FILES_PATH);
-    cursor = AppendString(FilePath, ArrayCount(FilePath), cursor, Filename);
 
-    bool32 Written = Memory->PlatformWriteEntireFile(FilePath, 5, Buffer);
-
-    return Written;
 }
 
 internal bool32 SaveEntity(game_memory* Memory, game_state* GameState, entity* Entity)
@@ -169,17 +163,4 @@ internal bool32 LoadPrefabs(game_memory* Memory)
     Memory->PlatformForEachFile(PREFAB_FILES_PATH, LoadPrefabFile, Memory);
 
     return true;
-}
-
-internal void LoadEntity2(game_memory* Memory, uint32 id)
-{
-    char IdBuffer[11];
-    char* IdText = UInt32ToAscii(id, IdBuffer);
-
-    char FilePath[256];
-    uint32 cursor = AppendString(FilePath, ArrayCount(FilePath), 0, ENTITY_FILES_PATH);
-    cursor = AppendString(FilePath, ArrayCount(FilePath), cursor, IdText);
-    cursor = AppendString(FilePath, ArrayCount(FilePath), cursor, ".txt");
-
-    LoadEntity(FilePath, Memory);
 }

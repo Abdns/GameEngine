@@ -3,14 +3,13 @@
 #define STAGING_MEMORY_SIZE   Megabytes(64)
 
 #include "VulkanMemory.cpp"
-#include "VulkanRender.h"
-#include "VulkanDebug.cpp"
 #include "VulkanCore.cpp"
 #include "VulkanDevice.cpp"
 #include "VulkanResources.cpp"
 #include "VulkanPasses.cpp"
 #include "VulkanPipeline.cpp"
 #include "VulkanFrame.cpp"
+#include "VulkanDebug.cpp"
 #include "Memory.h"
 
 static_assert(CommandCapacity(Load_Mesh) == MAX_MESHES, "Mesh load capacity must match mesh storage");
@@ -41,7 +40,7 @@ internal vulkan_resources CreateResources(vulkan_context* context)
 
     for (uint32 slot = 0; slot < MAX_FRAMES_IN_FLIGHT; ++slot)
     {
-        res.FrameBuffers[slot] = CreateBuffer(context, Buffer_GpuShared, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, FRAME_BUFFER_SIZE);
+        res.DrawBuffers[slot] = CreateBuffer(context, Buffer_GpuShared, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, DRAW_BUFFER_SIZE);
     }
     res.GlobalsBuffer = CreateBuffer(context, Buffer_GpuShared, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, sizeof(frame_globals) * MAX_FRAMES_IN_FLIGHT);
     res.Sampler = CreateTextureSampler(context, VK_FILTER_LINEAR, VK_SAMPLER_ADDRESS_MODE_REPEAT);
@@ -183,7 +182,7 @@ internal void LoadAssets(vulkan_context *context, vulkan_resources *res, render_
 
 internal void FillFrameGlobalsBuffer(vulkan_context *context, vulkan_frame *Frame, render_commands *commands)
 {
-    frame_globals *globals = (frame_globals *)Frame->Globals.Cpu;
+    frame_globals *globals = (frame_globals*)Frame->Globals.Cpu;
 
     real32 FOVaspect = (real32)context->swapchainExtent.width / (real32)context->swapchainExtent.height;
 
@@ -221,15 +220,13 @@ internal void FillFrameGlobalsBuffer(vulkan_context *context, vulkan_frame *Fram
     }
 }
 
-internal void ExecuteRenderCommands(vulkan_context *context, VkCommandBuffer cmd, vulkan_resources *res, gpu_buffer *frameBuffer, render_pipeline *pipelines, render_commands *commands)
+internal void ExecuteRenderCommands(vulkan_context *context, VkCommandBuffer cmd, vulkan_resources *res, gpu_buffer *drawBuffer, render_pipeline *pipelines, render_commands *commands)
 {
     PrepareMeshSortKeys(commands, res->Materials);
 
     render_pipeline *pipeline = 0;
     uint32 piplineId = Pipeline_Count;
-
-    render_state current = {};
-    render_state wanted  = {};
+    uint32 boundMaterial = MATERIAL_NONE;
 
     vkCmdBindIndexBuffer(cmd, res->IndexBuffer.Buffer, 0, VK_INDEX_TYPE_UINT32);
     render_queue Queues[] = { Queue_Opaque, Queue_Transparent, Queue_Overlay };
@@ -258,21 +255,20 @@ internal void ExecuteRenderCommands(vulkan_context *context, VkCommandBuffer cmd
                 piplineId = (uint32)materialDesc->Pipeline;
                 pipeline = &pipelines[piplineId];
 
-                BindPipelineState(context, cmd, pipeline, &current, &wanted);
+                BindPipelineState(context, cmd, pipeline);
             }
 
-            wanted.CullMode   = ToVulkanCullMode(materialDesc->PiplineState.CullMode);
-            wanted.DepthTest  = materialDesc->PiplineState.DepthTest  ? VK_TRUE : VK_FALSE;
-            wanted.DepthWrite = materialDesc->PiplineState.DepthWrite ? VK_TRUE : VK_FALSE;
-            wanted.AlphaBlend = (materialDesc->PiplineState.BlendMode == Blend_Alpha) ? VK_TRUE : VK_FALSE;
-
-            ApplyRenderState(context, cmd, &current, &wanted);
+            if (materialSlot != boundMaterial)
+            {
+                boundMaterial = materialSlot;
+                ApplyRenderState(context, cmd, &materialDesc->PiplineState);
+            }
 
             VkDeviceAddress vertices    = res->VertexBuffer.Address;
             int32           firstVertex = (int32)mesh->FirstVertex;
             if (meshCmd->PosedVertices)
             {
-                vertices    = BufferWrite(frameBuffer, meshCmd->PosedVertices, mesh->VertexCount * sizeof(vertex), 16).Gpu;
+                vertices    = BufferWrite(drawBuffer, meshCmd->PosedVertices, mesh->VertexCount * sizeof(vertex), 16).Gpu;
                 firstVertex = 0;
             }
 
@@ -288,18 +284,18 @@ internal void ExecuteRenderCommands(vulkan_context *context, VkCommandBuffer cmd
                     uint32 Handle = meshCmd->Params.TextureHandles[TextureIndex];
                     Assert(Handle == TEXTURE_NONE || (Handle < MAX_TEXTURES && res->Textures[Handle].View));
                 }
-                params.Material.TextureHandles = BufferWrite(frameBuffer, meshCmd->Params.TextureHandles,
+                params.Material.TextureHandles = BufferWrite(drawBuffer, meshCmd->Params.TextureHandles,
                     (VkDeviceSize)params.Material.TextureCount * sizeof(uint32), alignof(uint32)).Gpu;
             }
 
-            PushDrawParams(cmd, res, frameBuffer, params);
+            PushDrawParams(cmd, res, drawBuffer, params);
 
             vkCmdDrawIndexed(cmd, mesh->IndexCount, 1, mesh->FirstIndex, firstVertex, 0);
         }
     }
 }
 
-internal void ExecuteUICommands(vulkan_context *context, VkCommandBuffer cmd, vulkan_resources *res, gpu_buffer *frameBuffer, render_pipeline *pipelines, render_commands *commands)
+internal void ExecuteUICommands(vulkan_context *context, VkCommandBuffer cmd, vulkan_resources *res, gpu_buffer *drawBuffer, render_pipeline *pipelines, render_commands *commands)
 {
     render_pipeline *pipeline = &pipelines[Pipeline_UIRect];
     if (pipeline->Vert == VK_NULL_HANDLE)
@@ -316,7 +312,7 @@ internal void ExecuteUICommands(vulkan_context *context, VkCommandBuffer cmd, vu
     real32 width  = (real32)context->swapchainExtent.width;
     real32 height = (real32)context->swapchainExtent.height;
 
-    gpu_buffer_slice slice = BufferAlloc(frameBuffer, rectCount * sizeof(rect_params), 16);
+    gpu_buffer_slice slice = BufferAlloc(drawBuffer, rectCount * sizeof(rect_params), 16);
 
     rect_params *params = (rect_params *)slice.Cpu;
 
@@ -336,9 +332,7 @@ internal void ExecuteUICommands(vulkan_context *context, VkCommandBuffer cmd, vu
         params[Index] = entry;
     }
 
-    render_state current = {};
-    render_state wanted  = {};
-    BindPipelineState(context, cmd, pipeline, &current, &wanted);
+    BindPipelineState(context, cmd, pipeline);
 
     BindParams(cmd, res->PipelineLayout, slice.Gpu);
 
@@ -373,7 +367,7 @@ internal void RenderVulkanFrame(vulkan_context *context, vulkan_resources *res, 
         return;
     }
 
-    gpu_buffer *frameBuffer = &res->FrameBuffers[Frame.Slot];
+    gpu_buffer *drawBuffer = &res->DrawBuffers[Frame.Slot];
     VkImage swapchainImage = context->swapchainImages[Frame.ImageIndex];
 
     FillFrameGlobalsBuffer(context, &Frame, Commands);
@@ -389,7 +383,7 @@ internal void RenderVulkanFrame(vulkan_context *context, vulkan_resources *res, 
     GpuSection(context, &Frame, "scene");
 
         BeginPass(context, Frame.Cmd, targets->Scene.View, targets->Depth.View, VK_ATTACHMENT_LOAD_OP_CLEAR, Vector4(0.05f, 0.05f, 0.08f, 1.0f), Depth_Clear);
-        ExecuteRenderCommands(context, Frame.Cmd, res, frameBuffer, pipelines->Render, Commands);
+        ExecuteRenderCommands(context, Frame.Cmd, res, drawBuffer, pipelines->Render, Commands);
         EndPass(Frame.Cmd);
     }
 
@@ -398,7 +392,7 @@ internal void RenderVulkanFrame(vulkan_context *context, vulkan_resources *res, 
 
         GpuBarrier(Frame.Cmd, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
         BeginPass(context, Frame.Cmd, targets->Post.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_DONT_CARE, Vector4(0.0f, 0.0f, 0.0f, 0.0f), Depth_None);
-        DrawFullscreen(context, Frame.Cmd, res, frameBuffer, &pipelines->Render[Pipeline_Post], TEXTURE_SLOT_SCENE);
+        DrawFullscreen(context, Frame.Cmd, res, drawBuffer, &pipelines->Render[Pipeline_Post], TEXTURE_SLOT_SCENE);
         EndPass(Frame.Cmd);
         GpuBarrier(Frame.Cmd, VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
         CmdAcquiredImageToGeneral(Frame.Cmd, swapchainImage);
@@ -409,8 +403,8 @@ internal void RenderVulkanFrame(vulkan_context *context, vulkan_resources *res, 
     GpuSection(context, &Frame, "UI");
 
         BeginPass(context, Frame.Cmd, context->swapchainImageViews[Frame.ImageIndex], VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_DONT_CARE, Vector4(0.0f, 0.0f, 0.0f, 0.0f), Depth_None);
-        DrawFullscreen(context, Frame.Cmd, res, frameBuffer, &pipelines->Render[Pipeline_UI], TEXTURE_SLOT_POST);
-        ExecuteUICommands(context, Frame.Cmd, res, frameBuffer, pipelines->Render, Commands);
+        DrawFullscreen(context, Frame.Cmd, res, drawBuffer, &pipelines->Render[Pipeline_UI], TEXTURE_SLOT_POST);
+        ExecuteUICommands(context, Frame.Cmd, res, drawBuffer, pipelines->Render, Commands);
         EndPass(Frame.Cmd);
     }
 

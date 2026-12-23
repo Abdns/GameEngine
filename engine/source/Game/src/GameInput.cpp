@@ -18,13 +18,20 @@ struct game_mouse_input
     bool32 OverUI;
 };
 
+struct game_time
+{
+    real32 Delta;
+    real64 Total;
+    uint64 Frame;
+};
+
 struct game_input
 {
     game_mouse_input Mouse;
+    game_time        Time;
 
     Vector3 MoveAxis;
 
-    real32  dtForFrame;
     Vector2 ViewportSize;
     real32  UIScale;
     uint8   Save;
@@ -71,7 +78,10 @@ internal void BindInput(game_input *Controls, const platform_input *Input)
 
 #endif
 
-    Controls->dtForFrame   = Input->dtForFrame;
+    Controls->Time.Delta  = Input->dtForFrame;
+    Controls->Time.Total += Input->dtForFrame;
+    ++Controls->Time.Frame;
+
     Controls->UIScale      = Input->UIScale;
     Controls->ViewportSize = Vector2((real32)Input->RenderWidth, (real32)Input->RenderHeight);
 }

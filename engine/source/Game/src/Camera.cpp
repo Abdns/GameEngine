@@ -69,6 +69,6 @@ internal void UpdateCamera(camera *Camera, game_input *Controls)
         Vector3 Move = Controls->MoveAxis.X * Basis.Right + Controls->MoveAxis.Y * WorldUp + Controls->MoveAxis.Z * Basis.Forward;
         real32 Speed = 4.0f;
 
-        Camera->Position += (Speed * Controls->dtForFrame) * Move;
+        Camera->Position += (Speed * Controls->Time.Delta) * Move;
     }
 }
