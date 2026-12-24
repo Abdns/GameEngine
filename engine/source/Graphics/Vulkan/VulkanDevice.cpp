@@ -1,7 +1,5 @@
 #include "Strings.h"
 #include "Vulkan.h"
-#include <stdexcept>
-#include <string>
 
 #define MAX_SURFACE_FORMATS   64
 #define MAX_PRESENT_MODES     8
@@ -109,7 +107,10 @@ internal void CheckInstanceExtensionSupport(const char **required, uint32 requir
     {
         if (!HasInstanceExtensionSupport(&required[i], 1))
         {
-            throw std::runtime_error(std::string("Required Vulkan instance extension is missing: ") + required[i]);
+            local_persist char message[256];
+            uint32 n = AppendString(message, ArrayCount(message), 0, "Required Vulkan instance extension is missing: ");
+            AppendString(message, ArrayCount(message), n, required[i]);
+            throw message;
         }
     }
 }
@@ -128,7 +129,7 @@ internal void CheckInstanceVersion()
     if (version < REQUIRED_API_VERSION)
     {
         DebugLog("Vulkan loader is %u.%u, need 1.3 for core dynamic state\n", VK_API_VERSION_MAJOR(version), VK_API_VERSION_MINOR(version));
-        throw std::runtime_error("This machine has no Vulkan 1.3 loader, update the graphics drivers");
+        throw "This machine has no Vulkan 1.3 loader, update the graphics drivers";
     }
 }
 
@@ -274,7 +275,7 @@ internal void CreateInstance(vulkan_context *context)
 
     if (vkCreateInstance(&instanceInfo, nullptr, &context->instance) != VK_SUCCESS)
     {
-        throw std::runtime_error("Vulkan instance could not be created");
+        throw "Vulkan instance could not be created";
     }
 
     DebugLog("Vulkan instance created\n");
@@ -296,7 +297,7 @@ internal void CreateSurface(vulkan_context *context, HINSTANCE hinstance, HWND h
 
     if (vkCreateWin32SurfaceKHR(context->instance, &surfaceInfo, nullptr, &context->surface) != VK_SUCCESS)
     {
-        throw std::runtime_error("vkCreateWin32SurfaceKHR failed");
+        throw "vkCreateWin32SurfaceKHR failed";
     }
 
     DebugLog("Window surface created\n");
@@ -534,7 +535,7 @@ internal void SelectDevice(vulkan_context *context)
         return;
     }
 
-    throw std::runtime_error("No GPU on this machine supports the features the renderer needs");
+    throw "No GPU on this machine supports the features the renderer needs";
 }
 
 internal VkQueue GetQueue(VkDevice device, uint32 queueFamilyIndex)
@@ -612,7 +613,7 @@ internal void CreateLogicalDevice(vulkan_context *context)
 
     if (vkCreateDevice(context->physicalDevice, &deviceInfo, nullptr, &context->device) != VK_SUCCESS)
     {
-        throw std::runtime_error("vkCreateDevice failed");
+        throw "vkCreateDevice failed";
     }
 
     context->CreateShadersEXT               = (PFN_vkCreateShadersEXT)vkGetDeviceProcAddr(context->device, "vkCreateShadersEXT");
@@ -770,7 +771,7 @@ internal void CreateSwapchain(vulkan_context *context, HWND hwnd)
 
     if (vkCreateSwapchainKHR(context->device, &createInfo, nullptr, &swapchain) != VK_SUCCESS)
     {
-        throw std::runtime_error("vkCreateSwapchainKHR failed");
+        throw "vkCreateSwapchainKHR failed";
     }
 
     context->swapchain = swapchain;
@@ -839,7 +840,7 @@ internal void CreateCommandPool(vulkan_context *context)
 
     if (vkCreateCommandPool(context->device, &poolInfo, nullptr, &context->commandPool) != VK_SUCCESS)
     {
-        throw std::runtime_error("vkCreateCommandPool failed");
+        throw "vkCreateCommandPool failed";
     }
 
     DebugLog("Command pool created\n");
@@ -855,7 +856,7 @@ internal void CreateCommandBuffer(vulkan_context *context)
 
     if (vkAllocateCommandBuffers(context->device, &allocInfo, context->commandBuffers) != VK_SUCCESS)
     {
-        throw std::runtime_error("vkAllocateCommandBuffers failed");
+        throw "vkAllocateCommandBuffers failed";
     }
 
     DebugLog("Command buffers allocated (%d)\n", MAX_FRAMES_IN_FLIGHT);
@@ -870,7 +871,7 @@ internal void CreateSyncObjects(vulkan_context *context)
     {
         if (vkCreateSemaphore(context->device, &semInfo, nullptr, &context->imageAvailableSemaphores[i]) != VK_SUCCESS)
         {
-            throw std::runtime_error("vkCreateSemaphore failed");
+            throw "vkCreateSemaphore failed";
         }
     }
 
@@ -878,7 +879,7 @@ internal void CreateSyncObjects(vulkan_context *context)
     {
         if (vkCreateSemaphore(context->device, &semInfo, nullptr, &context->renderFinishedSemaphores[i]) != VK_SUCCESS)
         {
-            throw std::runtime_error("vkCreateSemaphore failed");
+            throw "vkCreateSemaphore failed";
         }
     }
 
@@ -893,7 +894,7 @@ internal void CreateSyncObjects(vulkan_context *context)
 
     if (vkCreateSemaphore(context->device, &timelineSemInfo, nullptr, &context->frameTimeline) != VK_SUCCESS)
     {
-        throw std::runtime_error("vkCreateSemaphore failed");
+        throw "vkCreateSemaphore failed";
     }
 
     DebugLog("Sync objects created\n");

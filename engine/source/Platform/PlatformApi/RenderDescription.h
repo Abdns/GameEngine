@@ -15,6 +15,7 @@ enum pipeline_type
     Pipeline_Post,
     Pipeline_UI,
     Pipeline_UIRect,
+    Pipeline_Surface,
     Pipeline_Count,
 
     Pipeline_MeshCount = Pipeline_Post,
@@ -29,6 +30,7 @@ constexpr const char* pipline_shader(pipeline_type type)
         case Pipeline_Post:   return "post";
         case Pipeline_UI:     return "UI";
         case Pipeline_UIRect: return "uirect";
+        case Pipeline_Surface: return "surface";
         default:              return "";
     }
 }
@@ -84,6 +86,7 @@ struct material_params
     Vector4 Color;
     uint32 TextureCount;
     uint32 TextureHandles[MAX_MATERIAL_TEXTURES];
+    real32 Emission;
 };
 
 struct material

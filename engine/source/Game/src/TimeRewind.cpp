@@ -17,6 +17,7 @@ struct track_sample
 	real32    Time;
 	transform Transform;
 	real32    AnimationTime;
+	real32    IdleWeight;
 };
 
 struct hero_track
@@ -76,10 +77,12 @@ internal void PlayGhosts(entity_storage* storage, TimeLoop* loop)
 		track_sample* A = &Track->Samples[Next > 0 ? Next - 1 : 0];
 		track_sample* B = &Track->Samples[Next < Track->Count ? Next : Track->Count - 1];
 		real32 T = (A != B) ? (loop->Time - A->Time) / (B->Time - A->Time) : 0.0f;
+		real32 Late = Maximum(loop->Time - B->Time, 0.0f);
 
 		entity* Ghost = GetEntity(storage, Track->Entity);
 		Ghost->Transform = TransformLerp(A->Transform, B->Transform, T);
-		Ghost->AnimationTime = A->AnimationTime + T * (B->AnimationTime - A->AnimationTime);
+		Ghost->AnimationTime = A->AnimationTime + T * (B->AnimationTime - A->AnimationTime) + Late;
+		Ghost->IdleWeight = Clamp01(A->IdleWeight + T * (B->IdleWeight - A->IdleWeight) + IDLE_BLEND_SPEED * Late);
 	}
 }
 
@@ -94,5 +97,6 @@ internal void Record(entity* Hero, TimeLoop* loop, game_time* Time)
 		Sample->Time = loop->Time;
 		Sample->Transform = Hero->Transform;
 		Sample->AnimationTime = Hero->AnimationTime;
+		Sample->IdleWeight = Hero->IdleWeight;
 	}
 }

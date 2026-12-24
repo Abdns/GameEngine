@@ -21,11 +21,15 @@ static_assert(sizeof(materia_draw_params) == 32, "material params must match the
 static_assert(offsetof(materia_draw_params, TextureHandles) == 16, "texture address must match the shader layout");
 static_assert(offsetof(draw_params, Material) == 64, "material params must follow the model matrix");
 static_assert(offsetof(draw_params, Vertices) == 96, "vertex address must match the shader layout");
-static_assert(sizeof(draw_params) == 112, "draw params must match the shader layout");
+static_assert(offsetof(draw_params, Surface) == 112, "surface index must match the shader layout");
+static_assert(sizeof(draw_params) == 128, "draw params must match the shader layout");
+static_assert(sizeof(surface_projection) == 112, "surface projection stride must match the shader layout");
+static_assert(offsetof(surface_projection, SideTexels) == 80, "atlas offsets must follow the projection rows");
 static_assert(sizeof(rect_params) == RECT_PARAMS_STRIDE, "rect params stride must match the shader stride");
 static_assert(sizeof(push_constants) == 16, "push constants contain only two GPU addresses");
 static_assert(offsetof(frame_globals, CameraPosition) == 80, "camera position must match the shader layout");
-static_assert(sizeof(frame_globals) == 96, "frame globals must match the shader layout");
+static_assert(offsetof(frame_globals, Scene) == 128, "surface scene address must match the shader layout");
+static_assert(sizeof(frame_globals) == 144, "frame globals must match the shader layout");
 
 struct vulkan_context
 {
@@ -57,6 +61,7 @@ struct vulkan_context
     VkSemaphore renderFinishedSemaphores[MAX_SWAPCHAIN_IMAGES];
     VkSemaphore frameTimeline;
     uint64      frameIndex;
+    bool32      heatView;
 
     PFN_vkCreateShadersEXT                  CreateShadersEXT;
     PFN_vkDestroyShaderEXT                  DestroyShaderEXT;

@@ -3,8 +3,8 @@
 #define DRAW_BUFFER_SIZE      Megabytes(24)
 #define MAX_MESHES            256
 
-#define PIPELINE_PUSH_STAGES  (VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT)
-#define HEAP_STAGES           VK_SHADER_STAGE_FRAGMENT_BIT
+#define PIPELINE_PUSH_STAGES  (VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT)
+#define HEAP_STAGES           (VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT)
 #define HEAP_BUFFER_USAGE     (VK_BUFFER_USAGE_RESOURCE_DESCRIPTOR_BUFFER_BIT_EXT | VK_BUFFER_USAGE_SAMPLER_DESCRIPTOR_BUFFER_BIT_EXT)
 
 struct gpu_mesh
@@ -13,6 +13,22 @@ struct gpu_mesh
     uint32 VertexCount;
     uint32 FirstIndex;
     uint32 IndexCount;
+    rectangle3 Bounds;
+};
+
+struct surface_atlas
+{
+    gpu_image  Targets[SURFACE_TARGET_COUNT];
+    gpu_image  Depth;
+    gpu_image  Images[SURFACE_IMAGE_COUNT];
+    gpu_buffer Hits;
+
+    command_render_mesh *Objects[SURFACE_MAX_OBJECTS];
+    surface_scene        Scene;
+
+    uint32 RowCount;
+    uint64 Hash;
+    bool32 Changed;
 };
 
 struct descriptor_heap
@@ -38,6 +54,7 @@ struct vulkan_resources
     gpu_image      Textures[MAX_TEXTURES];
     gpu_image      Cubemaps[MAX_CUBEMAPS];
     material       Materials[MAX_MATERIALS];
+    surface_atlas  Surface;
 };
 
 struct heap_binding_desc
@@ -52,6 +69,7 @@ global_variable heap_binding_desc HeapBindingDescs[] =
     { BINDING_TEXTURES, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, TEXTURE_HEAP_SIZE },
     { BINDING_SAMPLER,  VK_DESCRIPTOR_TYPE_SAMPLER,       1                 },
     { BINDING_CUBEMAPS, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, MAX_CUBEMAPS      },
+    { BINDING_SURFACE_IMAGES, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, SURFACE_IMAGE_COUNT },
 };
 
 static_assert(ArrayCount(HeapBindingDescs) == BINDING_COUNT, "HeapBindingDescs must describe every heap binding");
@@ -232,13 +250,14 @@ internal void BindDescriptorHeap(vulkan_context *context, VkCommandBuffer cmd, v
     VkDeviceSize setOffset   = 0;
 
     context->CmdSetDescriptorBufferOffsetsEXT(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, SET_GLOBAL, 1, &bufferIndex, &setOffset);
+    context->CmdSetDescriptorBufferOffsetsEXT(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, layout, SET_GLOBAL, 1, &bufferIndex, &setOffset);
 }
 
 internal gpu_mesh CreateMesh(VkDeviceSize vertexOffset, uint32 VertexCount, VkDeviceSize indexOffset, uint32 IndexCount)
 {
     Assert((vertexOffset % sizeof(vertex)) == 0);
 
-    gpu_mesh result;
+    gpu_mesh result = {};
     result.FirstVertex = (uint32)(vertexOffset / sizeof(vertex));
     result.VertexCount = VertexCount;
     result.FirstIndex  = (uint32)(indexOffset / sizeof(uint32));

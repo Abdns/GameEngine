@@ -42,7 +42,7 @@ float4 PSMain(vs_output input) : SV_Target
 
     float3 Color = Tex[params.TextureSlot].Sample(Samp, input.UV).rgb;
 
-    Color = ACESFilm(Color * Exposure);
+    if (!LoadGlobals(pc.GlobalsPtr).HeatView) Color = ACESFilm(Color * Exposure);
 
     return float4(Color, 1.0);
 }

@@ -1,6 +1,4 @@
-#include "interop/ShaderResources.h"
-
-static const float PI = 3.14159265358979323846;
+#include "interop/Surface.h"
 
 struct vs_output
 {
@@ -10,19 +8,6 @@ struct vs_output
 	[[vk::location(2)]] float3 WorldPosition : TEXCOORD1;
 	[[vk::location(3)]] float3 WorldNormal   : TEXCOORD2;
 };
-
-float3 SafeNormalize(float3 v)
-{
-	return v * rsqrt(max(dot(v, v), 1e-20));
-}
-
-float3 TransformNormal(float3x3 Model, float3 Normal)
-{
-	float3x3 Cofactors = float3x3(cross(Model[1], Model[2]), cross(Model[2], Model[0]), cross(Model[0], Model[1]));
-	float Det = dot(Model[0], Cofactors[0]);
-
-	return mul(Cofactors, Normal) * (Det < 0.0 ? -1.0 : 1.0);
-}
 
 float D_GGX(float3 N, float3 H, float roughness)
 {
@@ -89,16 +74,56 @@ float3 BRDF(float3 N, float3 V, float3 L, float3 baseColor, float roughness, flo
 	return diffuse + specular;
 }
 
-vs_output VSMain(uint vertexID : SV_VertexID)
+bool IsStoredAt(float2 texel, uint object, float3 position)
+{
+	surface_point stored = LoadPoint((int2)texel);
+	return stored.Object == object && distance(stored.Position, position) < 2.5 * Scene.Projections[object].TexelSize;
+}
+
+float4 SurfaceLight(uint object, float3 position, float3 N, float3 L)
+{
+	if (object == SURFACE_NONE) return float4(Globals.SkyColor, 1.0);
+
+	float3 place  = ToTexels(object, float4(position, 1.0));
+	float3 facing = CardNormal(object, N);
+	bool   found  = false;
+	float2 texel;
+	for (int side = 2; side >= 0; --side)
+	{
+		uint   axis = (LongestAxis(facing) + side) % 3;
+		float2 other = CardTexel(object, axis, facing[axis] < 0.0, place);
+		bool   stored = IsStoredAt(other, object, position);
+		if (stored || !found) texel = other;
+		found = found || stored;
+	}
+
+	float4 light = max(Tex[TEXTURE_SLOT_SURFACE_LIGHT].SampleLevel(Samp, texel / SURFACE_ATLAS_SIZE, 0.0), 0.0);
+	if (dot(N, L) > 0.0 && (!found || (light.a > 0.001 && light.a < 0.999)))
+	{
+		surface_point pixel = { position, N, object };
+		surface_ray   sun   = { L, RAY_FAR, Globals.LightColor };
+		light.a = TraceRay(pixel, sun, true) == HIT_NOTHING ? 1.0 : 0.0;
+	}
+	return light;
+}
+
+float3 HeatColor(float3 light)
+{
+	const float3 luma = float3(0.2126, 0.7152, 0.0722);
+	float stops = log2((dot(light, luma) + 0.001) / (dot(Globals.SkyColor, luma) + 0.001));
+	float heat  = clamp(stops / 3.0, -0.5, 0.5);
+	return pow(float3(0.5 + heat, 0.5, 0.5 - heat), 2.2);
+}
+
+vs_output VSMain(uint corner : SV_VertexID)
 {
 	draw_params params = LoadDrawParams(draw_params);
-	vertex v = LoadVertex(params.Vertices, vertexID);
-	frame_globals globals = LoadGlobals(pc.GlobalsPtr);
+	vertex v = LoadVertex(params.Vertices, LoadIndex(params.Indices, corner));
 
 	vs_output output;
 	float4 WorldPosition = mul(params.Model, float4(v.Position, 1.0));
 
-	output.Position = mul(globals.ViewProj, WorldPosition);
+	output.Position = mul(Globals.ViewProj, WorldPosition);
 	output.Color = v.Color;
 	output.UV = v.UV;
 	output.WorldPosition = WorldPosition.xyz;
@@ -109,19 +134,22 @@ vs_output VSMain(uint vertexID : SV_VertexID)
 
 float4 PSMain(vs_output input) : SV_Target
 {
-	frame_globals globals = LoadGlobals(pc.GlobalsPtr);
+	draw_params params = LoadDrawParams(draw_params);
 
 	float3 N = SafeNormalize(input.WorldNormal);
-	float3 V = SafeNormalize(globals.CameraPosition - input.WorldPosition);
-	float3 L = SafeNormalize(globals.LightDir);
+	float3 V = SafeNormalize(Globals.CameraPosition - input.WorldPosition);
+	float3 L = SafeNormalize(Globals.LightDir);
 
-	float3 baseColor = input.Color;
+	float3 baseColor = input.Color * params.Material.Color.rgb;
 	float roughness = 0.5;
 	float metallic = 0.0;
-	float3 lightRadiance = float3(1.0, 1.0, 1.0);
 
+	float4 surfaceLight = SurfaceLight(params.Surface - 1, input.WorldPosition, N, L);
 	float NoL = saturate(dot(N, L));
-	float3 color = BRDF(N, V, L, baseColor, roughness, metallic) * lightRadiance * NoL;
+	float3 direct = BRDF(N, V, L, baseColor, roughness, metallic) * Globals.LightColor * NoL * surfaceLight.a;
+	float3 indirect = baseColor * (1.0 - metallic) * surfaceLight.rgb;
+	float3 color = direct + indirect + baseColor * params.Material.Emission;
+	if (Globals.HeatView) color = HeatColor(surfaceLight.rgb) * pow(lerp(0.55, 1.0, saturate(dot(N, V))), 2.2);
 
 	return float4(color, 1.0);
 }

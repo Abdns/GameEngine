@@ -6,6 +6,7 @@
 
 #define ENTITY_STORAGE_NONE 0
 #define ENTITY_MAX_NAME 32
+#define IDLE_BLEND_SPEED 6.0f
 
 #define ENTITY_TYPES(X) \
     X(Null)             \
@@ -47,7 +48,9 @@ struct entity
     material_params MaterialParams;
 
     uint32      AnimationHandle;
+    uint32      IdleAnimationHandle;
     real32      AnimationTime;
+    real32      IdleWeight;
 
     char        Name[ENTITY_MAX_NAME];
 };

@@ -14,20 +14,20 @@ struct frame_targets
     gpu_image Post;
 };
 
-internal gpu_image CreateDepthTarget(vulkan_context *context, VkCommandBuffer cmd)
+internal gpu_image CreateDepthTarget(vulkan_context *context, VkExtent2D size, VkCommandBuffer cmd)
 {
     VkFormat depthFormat = VK_FORMAT_D32_SFLOAT;
 
-    gpu_image target = CreateImage(context, Image_DepthTarget, depthFormat, context->swapchainExtent.width, context->swapchainExtent.height, 1, 1);
+    gpu_image target = CreateImage(context, Image_DepthTarget, depthFormat, size.width, size.height, 1, 1);
 
     CmdImageToGeneral(cmd, target.Image, VK_IMAGE_ASPECT_DEPTH_BIT, 1, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, 0);
 
     return target;
 }
 
-internal gpu_image CreateRenderTarget(vulkan_context *context, descriptor_heap *heap, uint32 textureSlot, VkFormat format, VkCommandBuffer cmd)
+internal gpu_image CreateRenderTarget(vulkan_context *context, descriptor_heap *heap, uint32 textureSlot, VkFormat format, VkExtent2D size, VkCommandBuffer cmd)
 {
-    gpu_image target = CreateImage(context, Image_ColorTarget, format, context->swapchainExtent.width, context->swapchainExtent.height, 1, 1);
+    gpu_image target = CreateImage(context, Image_ColorTarget, format, size.width, size.height, 1, 1);
 
     CmdImageToGeneral(cmd, target.Image, VK_IMAGE_ASPECT_COLOR_BIT, 1, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, 0);
 
@@ -39,9 +39,9 @@ internal gpu_image CreateRenderTarget(vulkan_context *context, descriptor_heap *
 internal frame_targets CreateFrameTargets(vulkan_context *context, descriptor_heap *heap, VkCommandBuffer cmd)
 {
     frame_targets targets = {};
-    targets.Depth = CreateDepthTarget(context, cmd);
-    targets.Scene = CreateRenderTarget(context, heap, TEXTURE_SLOT_SCENE, VK_FORMAT_R16G16B16A16_SFLOAT, cmd);
-    targets.Post  = CreateRenderTarget(context, heap, TEXTURE_SLOT_POST,  VK_FORMAT_R16G16B16A16_SFLOAT, cmd);
+    targets.Depth = CreateDepthTarget(context, context->swapchainExtent, cmd);
+    targets.Scene = CreateRenderTarget(context, heap, TEXTURE_SLOT_SCENE, VK_FORMAT_R16G16B16A16_SFLOAT, context->swapchainExtent, cmd);
+    targets.Post  = CreateRenderTarget(context, heap, TEXTURE_SLOT_POST,  VK_FORMAT_R16G16B16A16_SFLOAT, context->swapchainExtent, cmd);
 
     return targets;
 }
@@ -53,26 +53,28 @@ internal void DestroyFrameTargets(vulkan_context *context, frame_targets *target
     DestroyImage(context, &targets->Post);
 }
 
+internal VkRenderingAttachmentInfo PassAttachment(VkImageView view, VkAttachmentLoadOp loadOp)
+{
+    VkRenderingAttachmentInfo attachment{};
+    attachment.sType       = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    attachment.imageView   = view;
+    attachment.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
+    attachment.loadOp      = loadOp;
+    attachment.storeOp     = VK_ATTACHMENT_STORE_OP_STORE;
+
+    return attachment;
+}
+
 internal void BeginPass(vulkan_context *context, VkCommandBuffer cmd, VkImageView colorTarget, VkImageView depthTarget, VkAttachmentLoadOp colorLoad, Vector4 clearColor, depth_mode depthMode)
 {
-    VkRenderingAttachmentInfo color{};
-    color.sType       = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    color.imageView   = colorTarget;
-    color.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-    color.loadOp      = colorLoad;
-    color.storeOp     = VK_ATTACHMENT_STORE_OP_STORE;
+    VkRenderingAttachmentInfo color = PassAttachment(colorTarget, colorLoad);
 
     color.clearValue.color.float32[0] = clearColor.X;
     color.clearValue.color.float32[1] = clearColor.Y;
     color.clearValue.color.float32[2] = clearColor.Z;
     color.clearValue.color.float32[3] = clearColor.W;
 
-    VkRenderingAttachmentInfo depth{};
-    depth.sType                        = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    depth.imageView                    = depthTarget;
-    depth.imageLayout                  = VK_IMAGE_LAYOUT_GENERAL;
-    depth.loadOp                       = (depthMode == Depth_Clear) ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
-    depth.storeOp                      = VK_ATTACHMENT_STORE_OP_STORE;
+    VkRenderingAttachmentInfo depth = PassAttachment(depthTarget, (depthMode == Depth_Clear) ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD);
     depth.clearValue.depthStencil.depth = 1.0f;
 
     VkRenderingInfo rendering{};

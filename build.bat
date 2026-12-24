@@ -113,13 +113,20 @@ if not exist CompiledShaders goto :failed
 if not exist CompiledShaders\pending mkdir CompiledShaders\pending
 if not exist CompiledShaders\pending goto :failed
 rem Compile the whole set before publishing anything. build.guard protects readers.
-for /r "%BuildRoot%engine\source\Graphics\Vulkan\shaders" %%f in (*.hlsl) do (
+set "ShaderRoot=%BuildRoot%engine\source\Graphics\Vulkan\shaders"
+for %%f in ("%ShaderRoot%\*.hlsl" "%ShaderRoot%\UI\*.hlsl") do (
     "%VULKAN_SDK%\Bin\dxc.exe" -spirv -fvk-use-dx-layout -fspv-target-env=vulkan1.3 -I "%BuildRoot%engine\source\Graphics\Vulkan\shaders" -T vs_6_0 -E VSMain "%%f" -Fo "CompiledShaders\pending\%%~nf.vert.spv" || goto :failed
     "%VULKAN_SDK%\Bin\dxc.exe" -spirv -fvk-use-dx-layout -fspv-target-env=vulkan1.3 -I "%BuildRoot%engine\source\Graphics\Vulkan\shaders" -T ps_6_0 -E PSMain "%%f" -Fo "CompiledShaders\pending\%%~nf.frag.spv" || goto :failed
 )
-for /r "%BuildRoot%engine\source\Graphics\Vulkan\shaders" %%f in (*.hlsl) do (
+for %%f in ("%ShaderRoot%\compute\*.hlsl") do (
+    "%VULKAN_SDK%\Bin\dxc.exe" -spirv -fvk-use-dx-layout -fspv-target-env=vulkan1.3 -I "%ShaderRoot%" -T cs_6_0 -E CSMain "%%f" -Fo "CompiledShaders\pending\%%~nf.comp.spv" || goto :failed
+)
+for %%f in ("%ShaderRoot%\*.hlsl" "%ShaderRoot%\UI\*.hlsl") do (
     move /y "CompiledShaders\pending\%%~nf.vert.spv" "CompiledShaders\%%~nf.vert.spv" >nul || goto :failed
     move /y "CompiledShaders\pending\%%~nf.frag.spv" "CompiledShaders\%%~nf.frag.spv" >nul || goto :failed
+)
+for %%f in ("%ShaderRoot%\compute\*.hlsl") do (
+    move /y "CompiledShaders\pending\%%~nf.comp.spv" "CompiledShaders\%%~nf.comp.spv" >nul || goto :failed
 )
 >CompiledShaders\shaders.ready.tmp echo SHADERS_READY
 move /y CompiledShaders\shaders.ready.tmp CompiledShaders\shaders.ready >nul || goto :failed

@@ -10,6 +10,7 @@
 #include "VulkanPipeline.cpp"
 #include "VulkanFrame.cpp"
 #include "VulkanDebug.cpp"
+#include "VulkanSurface.cpp"
 #include "Memory.h"
 
 static_assert(CommandCapacity(Load_Mesh) == MAX_MESHES, "Mesh load capacity must match mesh storage");
@@ -76,6 +77,7 @@ internal void InitVulkan(vulkan_context *context, vulkan_resources *res, frame_t
     VkCommandBuffer setup = BeginSingleTimeCommands(context);
     {
         *targets = CreateFrameTargets(context, &res->Heap, setup);
+        CreateSurfaceAtlas(context, res, setup);
     }
     EndSingleTimeCommands(context, setup);
 
@@ -99,6 +101,7 @@ internal void LoadAssets(vulkan_context *context, vulkan_resources *res, render_
         {
             DestroyBuffer(context, &res->VertexBuffer);
             DestroyBuffer(context, &res->IndexBuffer);
+            res->Surface.Hash = 0;
             ZeroArray(ArrayCount(res->Meshes), res->Meshes);
         }
         res->VertexBuffer = CreateBuffer(context, Buffer_GpuShared, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, sizeof(vertex) * commands->VertexCount);
@@ -127,6 +130,7 @@ internal void LoadAssets(vulkan_context *context, vulkan_resources *res, render_
                     Assert(!mesh->IndexCount);
 
                     *mesh = CreateMesh(vertices.Offset, entry->VertexCount, indices.Offset, entry->IndexCount);
+                    mesh->Bounds = VertexBounds((const vertex *)entry->Vertices, entry->VertexCount);
                 }
                 else if (*header == Load_Texture)
                 {
@@ -184,6 +188,8 @@ internal void FillFrameGlobalsBuffer(vulkan_context *context, vulkan_frame *Fram
 {
     frame_globals *globals = (frame_globals*)Frame->Globals.Cpu;
 
+    globals->HeatView = context->heatView;
+
     real32 FOVaspect = (real32)context->swapchainExtent.width / (real32)context->swapchainExtent.height;
 
     for (uint32 Type = Bind_Camera; Type <= Bind_Light; ++Type)
@@ -196,7 +202,9 @@ internal void FillFrameGlobalsBuffer(vulkan_context *context, vulkan_frame *Fram
                 case Bind_Light:
                 {
                     command_bind_light *lightCmd = (command_bind_light *)cmdBase;
-                    globals->LightDir = lightCmd->DirLight.Direction;
+                    globals->LightDir   = lightCmd->DirLight.Direction;
+                    globals->LightColor = lightCmd->DirLight.Intensity * lightCmd->DirLight.Color.XYZ;
+                    globals->SkyColor   = lightCmd->SkyColor;
                 } break;
 
                 case Bind_Camera:
@@ -264,33 +272,11 @@ internal void ExecuteRenderCommands(vulkan_context *context, VkCommandBuffer cmd
                 ApplyRenderState(context, cmd, &materialDesc->PiplineState);
             }
 
-            VkDeviceAddress vertices    = res->VertexBuffer.Address;
-            int32           firstVertex = (int32)mesh->FirstVertex;
-            if (meshCmd->PosedVertices)
-            {
-                vertices    = BufferWrite(drawBuffer, meshCmd->PosedVertices, mesh->VertexCount * sizeof(vertex), 16).Gpu;
-                firstVertex = 0;
-            }
+            if (!meshCmd->DrawParams) meshCmd->DrawParams = WriteDrawParams(res, drawBuffer, meshCmd, 0);
+            BindParams(cmd, res->PipelineLayout, meshCmd->DrawParams);
 
-            draw_params params = {};
-            params.Model         = meshCmd->Transform;
-            params.Vertices      = vertices;
-            params.Material.Color = meshCmd->Params.Color;
-            params.Material.TextureCount = meshCmd->Params.TextureCount;
-            if (params.Material.TextureCount)
-            {
-                for (uint32 TextureIndex = 0; TextureIndex < params.Material.TextureCount; ++TextureIndex)
-                {
-                    uint32 Handle = meshCmd->Params.TextureHandles[TextureIndex];
-                    Assert(Handle == TEXTURE_NONE || (Handle < MAX_TEXTURES && res->Textures[Handle].View));
-                }
-                params.Material.TextureHandles = BufferWrite(drawBuffer, meshCmd->Params.TextureHandles,
-                    (VkDeviceSize)params.Material.TextureCount * sizeof(uint32), alignof(uint32)).Gpu;
-            }
-
-            PushDrawParams(cmd, res, drawBuffer, params);
-
-            vkCmdDrawIndexed(cmd, mesh->IndexCount, 1, mesh->FirstIndex, firstVertex, 0);
+            if (materialDesc->Pipeline == Pipeline_Lit) vkCmdDraw(cmd, mesh->IndexCount, 1, 0, 0);
+            else                                        vkCmdDrawIndexed(cmd, mesh->IndexCount, 1, mesh->FirstIndex, 0, 0);
         }
     }
 }
@@ -371,9 +357,16 @@ internal void RenderVulkanFrame(vulkan_context *context, vulkan_resources *res, 
     VkImage swapchainImage = context->swapchainImages[Frame.ImageIndex];
 
     FillFrameGlobalsBuffer(context, &Frame, Commands);
+    PrepareSurfaces(res, drawBuffer, (frame_globals *)Frame.Globals.Cpu, Commands, pipelines->ShaderWriteTime);
     BindDescriptorHeap(context, Frame.Cmd, res, res->PipelineLayout);
 
     BeginGpuFrame(context, &Frame);
+
+    {
+    GpuSection(context, &Frame, "surface light");
+
+        RenderSurfaceLight(context, res, drawBuffer, pipelines, Frame.Cmd);
+    }
 
     GpuBarrier(Frame.Cmd, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
                    VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,

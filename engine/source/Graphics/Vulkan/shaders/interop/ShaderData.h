@@ -18,6 +18,14 @@
 #define VERTEX_STRIDE      44
 #define RECT_PARAMS_STRIDE 64
 
+#define SURFACE_ATLAS_SIZE  1024
+#define SURFACE_MAX_OBJECTS 512
+#define SURFACE_MAX_LAMPS   16
+#define SURFACE_SKY_RAYS    16
+#define SURFACE_LAMP_RAYS   3
+#define SURFACE_SUN_RAY     (SURFACE_SKY_RAYS + SURFACE_LAMP_RAYS)
+#define SURFACE_RAY_COUNT   (SURFACE_SUN_RAY + 1)
+
 struct push_constants
 {
     gpu_ptr ParamsPtr;
@@ -29,7 +37,7 @@ struct materia_draw_params
     float4 Color;
     gpu_ptr TextureHandles;
     uint TextureCount;
-    uint MaterialPad0;
+    float Emission;
 };
 
 struct draw_params
@@ -37,8 +45,48 @@ struct draw_params
     float4x4 Model;
     materia_draw_params Material;
     gpu_ptr Vertices;
+    gpu_ptr Indices;
+    uint Surface;
     uint DrawPad0;
     uint DrawPad1;
+    uint DrawPad2;
+};
+
+struct surface_projection
+{
+    float3 Center;
+    float  Radius;
+    float3 Size;
+    float  TexelSize;
+    float4 WorldToTexel[3];
+    uint   SideTexels[6];
+    uint   ProjectionPad0;
+    uint   ProjectionPad1;
+};
+
+struct surface_lamp
+{
+    float3 Center;
+    float  Radius;
+    float3 Color;
+    float  LampPad0;
+};
+
+struct surface_scene
+{
+    surface_projection Projections[SURFACE_MAX_OBJECTS];
+    surface_lamp Lamps[SURFACE_MAX_LAMPS];
+    gpu_ptr Hits;
+    uint    ObjectCount;
+    uint    LampCount;
+};
+
+struct surface_pass
+{
+    uint Source;
+    uint Target;
+    uint Step;
+    uint PassPad0;
 };
 
 struct frame_globals
@@ -46,10 +94,19 @@ struct frame_globals
     float4x4 ViewProj;
 
     float3 LightDir;
-    float  GlobalsPad0;
+    uint   HeatView;
 
     float3 CameraPosition;
     float  GlobalsPad1;
+
+    float3 LightColor;
+    float  GlobalsPad2;
+
+    float3 SkyColor;
+    float  GlobalsPad3;
+
+    gpu_ptr Scene;
+    gpu_ptr GlobalsPad4;
 };
 
 struct vertex
