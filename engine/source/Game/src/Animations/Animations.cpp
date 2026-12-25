@@ -1,5 +1,7 @@
 #pragma once
 
+#include <xmmintrin.h>
+
 internal void SampleAnimation(loaded_animation *Animation, real32 Time, transform *LocalPose)
 {
     real32 Frame  = Time * Animation->FramesPerSecond;
@@ -67,17 +69,19 @@ internal enga_vertex *AssetPoseMesh(asset_store *Store, memory_arena *Arena, uin
         Vector3 Position = Vector3(Source->Pos[0], Source->Pos[1], Source->Pos[2]);
         Vector3 Normal   = Vector3(Source->Normal[0], Source->Normal[1], Source->Normal[2]);
 
-        Vector3 PosedPosition = Vector3(0.0f, 0.0f, 0.0f);
-        Vector3 PosedNormal   = Vector3(0.0f, 0.0f, 0.0f);
+        Matrix4 Blend = {};
         for (uint32 Influence = 0; Influence < ENGA_MAX_SKIN_INFLUENCES; ++Influence)
         {
-            real32   Weight = Weights->Weights[Influence];
             Matrix4 *Matrix = &Skin[Weights->Joints[Influence]];
-
-            PosedPosition += Weight * Mat4Transform(*Matrix, Position, 1.0f);
-            PosedNormal   += Weight * Mat4Transform(*Matrix, Normal, 0.0f);
+            __m128   Weight = _mm_set1_ps(Weights->Weights[Influence]);
+            for (uint32 Column = 0; Column < 4; ++Column)
+            {
+                __m128 Sum = _mm_loadu_ps(Blend.Elements[Column]);
+                _mm_storeu_ps(Blend.Elements[Column], _mm_add_ps(Sum, _mm_mul_ps(Weight, _mm_loadu_ps(Matrix->Elements[Column]))));
+            }
         }
-        PosedNormal = Normalize(PosedNormal);
+        Vector3 PosedPosition = Mat4Transform(Blend, Position, 1.0f);
+        Vector3 PosedNormal   = Normalize(Mat4Transform(Blend, Normal, 0.0f));
 
         enga_vertex *Posed = &Result[VertexIndex];
         *Posed = *Source;
