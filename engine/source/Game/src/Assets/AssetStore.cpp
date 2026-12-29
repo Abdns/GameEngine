@@ -11,11 +11,11 @@
 
 struct loaded_skin
 {
+    char               Skeleton[ENGA_MAX_ASSET_NAME];
+    uint32             SkeletonHandle;
     uint32             BindPoseCount;
     enga_skin_vertex  *VertexWeights;
     enga_bone_binding *BindPose;
-    char               Skeleton[ENGA_MAX_ASSET_NAME];
-    uint32             SkeletonHandle;
     uint32            *BindPoseBones;
 };
 
