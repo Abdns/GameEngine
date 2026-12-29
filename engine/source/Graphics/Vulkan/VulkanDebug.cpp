@@ -39,12 +39,12 @@ internal void ReportGpuSections(void)
 
         total += millis;
 
-        //DebugLog(" %s %.2f", GpuSectionNames[i], millis);
+        DebugLog(" %s %.2f", GpuSectionNames[i], millis);
 
         GpuSectionAccum[i] = 0.0;
     }
 
-    //DebugLog(" | total %.2f ms\n", total);
+    DebugLog(" | total %.2f ms\n", total);
 
     GpuSampleCount = 0;
 }

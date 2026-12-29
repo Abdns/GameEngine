@@ -144,9 +144,9 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
     {
         InitVulkan(&VulkanContext, &VulkanResources, &FrameTargets, &VulkanPipelines, Instance, Window);
     }
-    catch (const std::exception &error)
+    catch (const char *error)
     {
-        MessageBoxA(Window, error.what(), "MyEngine", MB_OK | MB_ICONERROR);
+        MessageBoxA(Window, error, "MyEngine", MB_OK | MB_ICONERROR);
         return 1;
     }
 
@@ -178,6 +178,11 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
 #if ENGINE_INTERNAL
         Win32UpdateRecordAndPlayback(&State, NewInput);
 #endif
+
+        if (NewInput->Keys['G'].EndedDown && NewInput->Keys['G'].HalfTransitionCount)
+        {
+            VulkanContext.heatView = !VulkanContext.heatView;
+        }
 
         temporary_memory RenderTemp = BeginTemporaryMemory(&PlatformArena);
         render_commands RenderCommands = InitRenderCommands(RenderMemory, RenderMemorySize, &PlatformArena);

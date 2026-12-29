@@ -44,6 +44,7 @@ struct command_render_mesh
     uint32         MeshHandle;
     material_params Params;
     void          *PosedVertices;
+    uint32         Surface;
 };
 
 struct command_render_rect
@@ -64,6 +65,7 @@ struct command_load_mesh
     uint32       VertexCount;
     uint32      *Indices;
     uint32       IndexCount;
+    rectangle3   Bounds;
 };
 
 struct command_load_texture
@@ -105,6 +107,7 @@ struct command_bind_light
 {
     command_type Type;
     directional_light DirLight;
+    Vector3 SkyColor;
 };
 
 constexpr inline uint32 CommandSize(command_type Type)
@@ -236,17 +239,18 @@ inline void PushBindCamera(render_commands *Commands, Matrix4 View, Vector3 Worl
     }
 }
 
-inline void PushBindLight(render_commands* Commands, directional_light DirLight)
+inline void PushBindLight(render_commands* Commands, directional_light DirLight, Vector3 SkyColor)
 {
     command_bind_light* cmd = (command_bind_light*)PushRenderCommand(Commands, Bind_Light);
 
     if (cmd)
     {
         cmd->DirLight = DirLight;
+        cmd->SkyColor = SkyColor;
     }
 }
 
-inline void PushLoadMesh(render_commands *Commands, uint32 MeshHandle, void *Vertices, uint32 VertexCount, uint32 *Indices, uint32 IndexCount)
+inline void PushLoadMesh(render_commands *Commands, uint32 MeshHandle, void *Vertices, uint32 VertexCount, uint32 *Indices, uint32 IndexCount, rectangle3 Bounds)
 {
     command_load_mesh *cmd = (command_load_mesh *)PushRenderCommand(Commands, Load_Mesh);
     if (cmd)
@@ -256,6 +260,7 @@ inline void PushLoadMesh(render_commands *Commands, uint32 MeshHandle, void *Ver
         cmd->VertexCount = VertexCount;
         cmd->Indices     = Indices;
         cmd->IndexCount  = IndexCount;
+        cmd->Bounds      = Bounds;
 
         Commands->VertexCount += VertexCount;
         Commands->IndexCount  += IndexCount;
@@ -341,6 +346,7 @@ inline void PushRenderPosedMesh(render_commands *Commands, Matrix4 Transform, ui
         cmd->MeshHandle     = Mesh;
         cmd->Params         = Params;
         cmd->PosedVertices  = PosedVertices;
+        cmd->Surface        = 0;
     }
 }
 

@@ -32,7 +32,7 @@ internal void ApplyRenderState(vulkan_context *context, VkCommandBuffer cmd, pip
     vkCmdSetCullMode(cmd, ToVulkanCullMode(state->CullMode));
     vkCmdSetDepthTestEnable(cmd, state->DepthTest ? VK_TRUE : VK_FALSE);
     vkCmdSetDepthWriteEnable(cmd, state->DepthWrite ? VK_TRUE : VK_FALSE);
-    context->CmdSetColorBlendEnableEXT(cmd, 0, 1, &blend);
+    for (uint32 Target = 0; Target < SURFACE_TARGET_COUNT; ++Target) context->CmdSetColorBlendEnableEXT(cmd, Target, 1, &blend);
 }
 
 internal void ApplyFixedState(vulkan_context *context, VkCommandBuffer cmd)
@@ -58,7 +58,7 @@ internal void ApplyFixedState(vulkan_context *context, VkCommandBuffer cmd)
     context->CmdSetSampleMaskEXT(cmd, VK_SAMPLE_COUNT_1_BIT, &sampleMask);
 
     VkColorComponentFlags writeMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-    context->CmdSetColorWriteMaskEXT(cmd, 0, 1, &writeMask);
+    for (uint32 Target = 0; Target < SURFACE_TARGET_COUNT; ++Target) context->CmdSetColorWriteMaskEXT(cmd, Target, 1, &writeMask);
 
     VkColorBlendEquationEXT blendEquation{};
     blendEquation.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
@@ -68,7 +68,7 @@ internal void ApplyFixedState(vulkan_context *context, VkCommandBuffer cmd)
     blendEquation.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
     blendEquation.alphaBlendOp        = VK_BLEND_OP_ADD;
 
-    context->CmdSetColorBlendEquationEXT(cmd, 0, 1, &blendEquation);
+    for (uint32 Target = 0; Target < SURFACE_TARGET_COUNT; ++Target) context->CmdSetColorBlendEquationEXT(cmd, Target, 1, &blendEquation);
 }
 
 internal void BindParams(VkCommandBuffer cmd, VkPipelineLayout layout, VkDeviceAddress address)
@@ -86,6 +86,37 @@ internal void PushDrawParams(VkCommandBuffer cmd, vulkan_resources *res, gpu_buf
 {
     gpu_buffer_slice slice = BufferWrite(drawBuffer, &params, sizeof(params), 16);
     BindParams(cmd, res->PipelineLayout, slice.Gpu);
+}
+
+internal VkDeviceAddress WriteDrawParams(vulkan_resources *res, gpu_buffer *drawBuffer, const command_render_mesh *command)
+{
+    const gpu_mesh *mesh = &res->Meshes[command->MeshHandle];
+
+    draw_params params = {};
+    params.Model        = command->Transform;
+    params.Indices      = res->IndexBuffer.Address + (VkDeviceSize)mesh->FirstIndex * sizeof(uint32);
+    params.Vertices     = res->VertexBuffer.Address + (VkDeviceSize)mesh->FirstVertex * sizeof(vertex);
+    params.Surface      = command->Surface;
+    if (command->PosedVertices)
+    {
+        params.Vertices = BufferWrite(drawBuffer, command->PosedVertices, mesh->VertexCount * sizeof(vertex), 16).Gpu;
+    }
+
+    params.Material.Color        = command->Params.Color;
+    params.Material.Emission     = command->Params.Emission;
+    params.Material.TextureCount = command->Params.TextureCount;
+    if (params.Material.TextureCount)
+    {
+        for (uint32 TextureIndex = 0; TextureIndex < params.Material.TextureCount; ++TextureIndex)
+        {
+            uint32 Handle = command->Params.TextureHandles[TextureIndex];
+            Assert(Handle == TEXTURE_NONE || (Handle < MAX_TEXTURES && res->Textures[Handle].View));
+        }
+        params.Material.TextureHandles = BufferWrite(drawBuffer, command->Params.TextureHandles,
+            (VkDeviceSize)params.Material.TextureCount * sizeof(uint32), alignof(uint32)).Gpu;
+    }
+
+    return BufferWrite(drawBuffer, &params, sizeof(params), 16).Gpu;
 }
 
 internal void BindPipelineState(vulkan_context *context, VkCommandBuffer cmd, render_pipeline *pipeline)
@@ -165,21 +196,6 @@ internal vulkan_frame BeginFrame(vulkan_context *context, vulkan_resources *res)
     beginInfo.flags = 0;
     beginInfo.pInheritanceInfo = nullptr;
     vkBeginCommandBuffer(cmd, &beginInfo);
-
-    VkViewport viewport{};
-    viewport.x = 0.0f;
-    viewport.y = 0.0f;
-    viewport.width  = (float)context->swapchainExtent.width;
-    viewport.height = (float)context->swapchainExtent.height;
-    viewport.minDepth = 0.0f;
-    viewport.maxDepth = 1.0f;
-    vkCmdSetViewportWithCount(cmd, 1, &viewport);
-
-    VkRect2D scissor{};
-    scissor.offset.x = 0;
-    scissor.offset.y = 0;
-    scissor.extent = context->swapchainExtent;
-    vkCmdSetScissorWithCount(cmd, 1, &scissor);
 
     BindGlobals(cmd, res->PipelineLayout, Frame.Globals.Gpu);
 

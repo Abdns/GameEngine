@@ -68,10 +68,15 @@
     <ClInclude Include="..\engine\source\Game\src\TimeRewind.cpp" />
     <ClInclude Include="..\engine\source\Game\src\UI\Text.cpp" />
     <ClInclude Include="..\engine\source\Game\src\UI\UI.cpp" />
+    <None Include="..\engine\source\Graphics\Vulkan\shaders\compute\surface_filter.hlsl" />
+    <None Include="..\engine\source\Graphics\Vulkan\shaders\compute\surface_gather.hlsl" />
+    <None Include="..\engine\source\Graphics\Vulkan\shaders\compute\surface_trace.hlsl" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\shaders\interop\ShaderData.h" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\shaders\interop\ShaderResources.h" />
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\shaders\interop\Surface.h" />
     <None Include="..\engine\source\Graphics\Vulkan\shaders\lit.hlsl" />
     <None Include="..\engine\source\Graphics\Vulkan\shaders\post.hlsl" />
+    <None Include="..\engine\source\Graphics\Vulkan\shaders\surface.hlsl" />
     <None Include="..\engine\source\Graphics\Vulkan\shaders\UI\UI.hlsl" />
     <None Include="..\engine\source\Graphics\Vulkan\shaders\UI\uirect.hlsl" />
     <None Include="..\engine\source\Graphics\Vulkan\shaders\unlit.hlsl" />
@@ -85,6 +90,7 @@
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanPipeline.cpp" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanRenderer.cpp" />
     <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanResources.cpp" />
+    <ClInclude Include="..\engine\source\Graphics\Vulkan\VulkanSurface.cpp" />
     <ClInclude Include="..\engine\source\Platform\PlatformApi\ImageFormat.h" />
     <ClInclude Include="..\engine\source\Platform\PlatformApi\PlatformAPI.h" />
     <ClInclude Include="..\engine\source\Platform\PlatformApi\RenderCommands.h" />

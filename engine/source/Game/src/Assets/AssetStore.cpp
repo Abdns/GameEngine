@@ -149,7 +149,7 @@ internal uint32 AddMesh(asset_store *Store, render_commands *Commands, loaded_me
 
     uint32 Handle = Store->MeshCount++;
     Store->Meshes[Handle] = Mesh;
-    PushLoadMesh(Commands, Handle, Mesh.Vertices, Mesh.VertexCount, Mesh.Indices, Mesh.IndexCount);
+    PushLoadMesh(Commands, Handle, Mesh.Vertices, Mesh.VertexCount, Mesh.Indices, Mesh.IndexCount, Rect3MinMax(Mesh.BoundsMin, Mesh.BoundsMax));
 
     return Handle;
 }
