@@ -85,9 +85,9 @@ internal void UpdateDebugEditor(game_memory *Memory, game_state *GameState, rend
 
         ray PickRay = CameraRayFromScreen(&GameState->Camera, Mouse->Position, Controls->ViewportSize);
 
-        entity  *Selected         = GetEntity(Storage, Editor->Selected);
-        Vector3 *SelectedPosition = (Selected && Selected->Type != Entity_Null) ? &Selected->Transform.Position : 0;
-        UpdateGizmo(Gizmo, Mouse, Assets, SelectedPosition, PickRay, Commands);
+        entity    *Selected          = GetEntity(Storage, Editor->Selected);
+        transform *SelectedTransform = (Selected && Selected->Type != Entity_Null) ? &Selected->Transform : 0;
+        UpdateGizmo(Gizmo, Controls, Assets, SelectedTransform, PickRay, Commands);
 
         if (MouseAvailable(Mouse) && Mouse->Pressed)
         {

@@ -64,6 +64,12 @@ struct platform_gamepad_input
     uint8  LeftTrigger, RightTrigger;
 };
 
+enum platform_key
+{
+    PlatformKey_Shift   = 0x10,
+    PlatformKey_Control = 0x11,
+};
+
 struct platform_input
 {
     real32 dtForFrame;

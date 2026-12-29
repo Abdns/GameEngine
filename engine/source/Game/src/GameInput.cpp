@@ -31,6 +31,8 @@ struct game_input
     game_time        Time;
 
     Vector3 MoveAxis;
+    bool32  Rotate;
+    bool32  Scale;
 
     Vector2 ViewportSize;
     real32  UIScale;
@@ -64,6 +66,9 @@ internal void BindInput(game_input *Controls, const platform_input *Input)
     Mouse->OverUI   = false;
 
     const platform_button_state *Keys = Input->Keys;
+    Controls->Rotate = Keys[PlatformKey_Control].EndedDown;
+    Controls->Scale  = Keys[PlatformKey_Shift].EndedDown;
+
     Controls->MoveAxis = Vector3(0.0f, 0.0f, 0.0f);
     if (Keys['D'].EndedDown) Controls->MoveAxis.X += 1.0f;
     if (Keys['A'].EndedDown) Controls->MoveAxis.X -= 1.0f;

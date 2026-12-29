@@ -34,6 +34,7 @@ internal void DrawText(render_commands *Commands, font_atlas *Font, const char *
 
         if (Code == ' ')
         {
+            Pen.X += Advance;
             continue;
         }
 
@@ -42,9 +43,10 @@ internal void DrawText(render_commands *Commands, font_atlas *Font, const char *
             Code = '?';
         }
 
-        Vector2 Min = Vector2(Pen.X, Pen.Y - Size);
+        bool32 Narrow = Code == '.' || Code == ':';
+        Vector2 Min = Vector2(Narrow ? Pen.X - 0.25f * Advance : Pen.X, Pen.Y - Size);
         Vector2 Max = Vector2(Min.X + Size, Pen.Y);
-        Pen.X += Advance;
+        Pen.X += Narrow ? 0.5f * Advance : Advance;
 
         if (Max.X <= Min.X || Max.Y <= Min.Y)
         {

@@ -26,6 +26,8 @@ struct game_state
     asset_store    Assets;
     entity_storage Storage;
 
+    animations      Animations;
+
     camera Camera;
     game_input Controls;
 
@@ -49,7 +51,7 @@ internal void AnimateEntities(entity_storage *Storage, real32 dt)
     }
 }
 
-internal void PushEntitiesToRender(entity_storage *Storage, asset_store *Assets, memory_arena *FrameArena, render_commands *Commands, entity_highlight Highlight)
+internal void PushEntitiesToRender(entity_storage *Storage, asset_store *Assets, animations *Animations, memory_arena *FrameArena, render_commands *Commands, entity_highlight Highlight)
 {
     for (uint32 Index = 1; Index < Storage->Count; ++Index)
     {
@@ -67,9 +69,10 @@ internal void PushEntitiesToRender(entity_storage *Storage, asset_store *Assets,
         }
 
         enga_vertex *PosedVertices = 0;
-        if (Entity->AnimationHandle != ASSET_HANDLE_NONE)
+        if (Entity->AnimSet != AnimSet_None)
         {
-            PosedVertices = AssetPoseMesh(Assets, FrameArena, Entity->MeshHandle, Entity->AnimationHandle, Entity->AnimationTime);
+            character_anims *Anims = &Animations->Sets[Entity->AnimSet];
+            PosedVertices = AssetPoseMesh(Assets, FrameArena, Entity->MeshHandle, Anims->Run, Anims->Idle, Entity->AnimationTime, Entity->IdleWeight);
         }
 
         PushRenderPosedMesh(Commands, Mat4FromTransform(Entity->Transform), Entity->MeshHandle, Params, PosedVertices);
@@ -126,29 +129,30 @@ internal void BuildHero(game_state* GameState)
     Hero->Transform      = TransformAt(Vector3(2.5f, 0.0f, 0.0f));
     Hero->MeshHandle      = TestMale;
     Hero->MaterialParams  = Params;
-    Hero->AnimationHandle = GetAssetAnimationHandle(Assets, "TestMaleRun");
+    Hero->AnimSet         = AnimSet_Male;
+    Hero->IdleWeight      = 1.0f;
 
     GameState->Hero = Hero->StorageIndex;
 }
 
 internal void UpdateHero(game_state* GameState, game_input* Input)
 {
-    if (!Input->Debug)
+    Vector3 vec = Input->Debug ? Vector3(0, 0, 0) : Vector3(Input->MoveAxis.X, 0, -Input->MoveAxis.Z);
+    if (LengthSq(vec) > 1.0f) vec = Normalize(vec);
+
+    entity *player = GetEntity(&GameState->Storage, GameState->Hero);
+    player->Transform.Position += vec * Input->Time.Delta * 4;
+
+    real32 Blend = IDLE_BLEND_SPEED * Input->Time.Delta;
+    if (LengthSq(vec) > 0.0f)
     {
-        Vector3 vec = Vector3(Input->MoveAxis.X, 0, -Input->MoveAxis.Z);
-        if (LengthSq(vec) > 1.0f) vec = Normalize(vec);
-
-        entity *player = GetEntity(&GameState->Storage, GameState->Hero);
-        player->Transform.Position += vec * Input->Time.Delta * 4;
-
-        if (LengthSq(vec) > 0.0f)
-        {
-            real32 Angle = ATan2(vec.X, vec.Z);
-            Quaternion Target = QuatFromAxisAngle(Vector3(0, 1, 0), Angle);
-            real32 T = Clamp01(10.0f * Input->Time.Delta);
-            player->Transform.Orientation = QuatNLerp(player->Transform.Orientation, Target, T);
-        }
+        real32 Angle = ATan2(vec.X, vec.Z);
+        Quaternion Target = QuatFromAxisAngle(Vector3(0, 1, 0), Angle);
+        real32 T = Clamp01(10.0f * Input->Time.Delta);
+        player->Transform.Orientation = QuatNLerp(player->Transform.Orientation, Target, T);
+        Blend = -Blend;
     }
+    player->IdleWeight = Clamp01(player->IdleWeight + Blend);
 }
 
 internal void UpdateENV(game_state* GameState, render_commands* RenderCommands)
@@ -169,6 +173,8 @@ internal void InitGame(game_memory *Memory, game_state *GameState, render_comman
     SubArena(&GameState->AssetArena, WorldArena, ASSET_ARENA_SIZE);
 
     LoadAssetsFromEnga(Memory, GameState, RenderCommands);
+
+    InitAnimations(&GameState->Animations, &GameState->Assets);
 
     GameState->Materials = PushStruct(WorldArena, materials);
 
@@ -214,6 +220,11 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
         Replay(&GameState->Storage, &GameState->Loop, GameState->Hero);
     }
 
+    if (Input->Keys[PlatformKey_Control].EndedDown && Input->Keys['S'].EndedDown && Input->Keys['S'].HalfTransitionCount)
+    {
+        SaveGame(Memory, GameState);
+    }
+
     UpdateHero(GameState, Controls);
     UpdateCamera(Camera, Controls);
 
@@ -227,7 +238,7 @@ GAME_UPDATE_AND_RENDER(GameUpdateAndRender)
     Record(GetEntity(&GameState->Storage, GameState->Hero), &GameState->Loop, &Controls->Time);
     PlayGhosts(&GameState->Storage, &GameState->Loop);
 
-    PushEntitiesToRender(&GameState->Storage, &GameState->Assets, &GameState->FrameArena, RenderCommands, Highlight);
+    PushEntitiesToRender(&GameState->Storage, &GameState->Assets, &GameState->Animations, &GameState->FrameArena, RenderCommands, Highlight);
 
     UpdateENV(GameState, RenderCommands);
 }

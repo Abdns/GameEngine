@@ -8,11 +8,6 @@ internal void LoadAssetsFromEnga(game_memory* Memory, game_state* GameState, ren
     LoadAssetsFromEngaMemory(&GameState->Assets, &GameState->AssetArena, Commands, EngaFile.Data, EngaFile.Size);
 }
 
-internal bool32 SaveGame(game_memory* Memory, game_state* GameState)
-{
-
-}
-
 internal bool32 SaveEntity(game_memory* Memory, game_state* GameState, entity* Entity)
 {
     material_params* Params = &Entity->MaterialParams;
@@ -34,6 +29,15 @@ internal bool32 SaveEntity(game_memory* Memory, game_state* GameState, entity* E
     cursor = AppendString(FilePath, ArrayCount(FilePath), cursor, ".txt");
 
     return Memory->PlatformWriteEntireFile(FilePath, Writer.At, Buffer);
+}
+
+internal void SaveGame(game_memory* Memory, game_state* GameState)
+{
+    entity_storage* Storage = &GameState->Storage;
+    for (uint32 Index = 1; Index < Storage->Count; ++Index)
+    {
+        SaveEntity(Memory, GameState, &Storage->Entities[Index]);
+    }
 }
 
 internal bool32 SavePrefab(game_memory* Memory, game_state* GameState, entity* Entity)

@@ -59,7 +59,6 @@ internal entity *AddEntity(entity_storage *Storage, entity_type Type)
     Entity->Type            = Type;
     Entity->Flags           = EntityFlag_Visible;
     Entity->Transform       = TransformIdentity();
-    Entity->AnimationHandle = ASSET_HANDLE_NONE;
 
     return Entity;
 }

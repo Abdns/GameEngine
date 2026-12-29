@@ -269,6 +269,16 @@ internal bool32 ReadVector3(reader* Reader, Vector3* Vector)
         ReadPunct(Reader, ')') != 0;
 }
 
+internal bool32 ReadQuaternion(reader* Reader, Quaternion* Quat)
+{
+    return ReadPunct(Reader, '(') != 0 &&
+        ReadValueReal(Reader, &Quat->Elements[0]) != 0 && ReadPunct(Reader, ',') != 0 &&
+        ReadValueReal(Reader, &Quat->Elements[1]) != 0 && ReadPunct(Reader, ',') != 0 &&
+        ReadValueReal(Reader, &Quat->Elements[2]) != 0 && ReadPunct(Reader, ',') != 0 &&
+        ReadValueReal(Reader, &Quat->Elements[3]) != 0 &&
+        ReadPunct(Reader, ')') != 0;
+}
+
 template <typename asset>
 internal bool32 ReadAssetHandle(reader* Reader, asset* Assets, uint32 Count, uint32* Handle)
 {
@@ -347,6 +357,14 @@ internal bool32 WriteVector3(writer* Writer, Vector3 Vector)
     return WriteText(Writer, Text);
 }
 
+internal bool32 WriteQuaternion(writer* Writer, Quaternion Quat)
+{
+    char Text[192];
+    snprintf(Text, sizeof(Text), " (%f,%f,%f,%f)", Quat.Elements[0], Quat.Elements[1], Quat.Elements[2], Quat.Elements[3]);
+
+    return WriteText(Writer, Text);
+}
+
 internal bool32 WriteEntityType(writer* Writer, entity_type Type)
 {
     return WriteText(Writer, " ") != 0 && WriteText(Writer, (char*)EntityTypeNames[Type]) != 0;
@@ -375,6 +393,10 @@ internal bool32 ParseEntity(file_data File, asset_store* Assets, entity* Entity,
         ReadValueInt(&Reader, &Id) != 0 &&
         ReadWord(&Reader, "Position") != 0 && ReadPunct(&Reader, ':') != 0 &&
         ReadVector3(&Reader, &Entity->Transform.Position) != 0 &&
+        ReadWord(&Reader, "Rotation") != 0 && ReadPunct(&Reader, ':') != 0 &&
+        ReadQuaternion(&Reader, &Entity->Transform.Orientation) != 0 &&
+        ReadWord(&Reader, "Scale") != 0 && ReadPunct(&Reader, ':') != 0 &&
+        ReadVector3(&Reader, &Entity->Transform.Scale) != 0 &&
         ReadWord(&Reader, "Type") != 0 && ReadPunct(&Reader, ':') != 0 &&
         ReadEntityType(&Reader, &Entity->Type) != 0 &&
         ReadWord(&Reader, "Mesh") != 0 && ReadPunct(&Reader, ':') != 0 &&
@@ -413,6 +435,10 @@ internal bool32 WriteEntity(writer* Writer, asset_store* Assets, entity* Entity,
         WriteValueInt(Writer, (int32)Entity->Id) != 0 &&
         WriteWord(Writer, "Position") != 0 && WritePunct(Writer, ':') != 0 &&
         WriteVector3(Writer, Entity->Transform.Position) != 0 &&
+        WriteWord(Writer, "Rotation") != 0 && WritePunct(Writer, ':') != 0 &&
+        WriteQuaternion(Writer, Entity->Transform.Orientation) != 0 &&
+        WriteWord(Writer, "Scale") != 0 && WritePunct(Writer, ':') != 0 &&
+        WriteVector3(Writer, Entity->Transform.Scale) != 0 &&
         WriteWord(Writer, "Type") != 0 && WritePunct(Writer, ':') != 0 &&
         WriteEntityType(Writer, Entity->Type) != 0 &&
         WriteWord(Writer, "Mesh") != 0 && WritePunct(Writer, ':') != 0 &&

@@ -1,5 +1,7 @@
 Entity 1
 Position: (1,2,3)
+Rotation: (0,0,0,1)
+Scale: (1,1,1)
 Type: Player
 Mesh: TestMale
 Texture: TestTexture

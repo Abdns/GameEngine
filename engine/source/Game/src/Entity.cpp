@@ -3,9 +3,11 @@
 #include "Types.h"
 #include "EngineMath.h"
 #include "RenderDescription.h"
+#include "AssetStore.cpp"
 
 #define ENTITY_STORAGE_NONE 0
 #define ENTITY_MAX_NAME 32
+#define IDLE_BLEND_SPEED 6.0f
 
 #define ENTITY_TYPES(X) \
     X(Null)             \
@@ -46,8 +48,9 @@ struct entity
     uint32      MeshHandle;
     material_params MaterialParams;
 
-    uint32      AnimationHandle;
+    anim_set    AnimSet;
     real32      AnimationTime;
+    real32      IdleWeight;
 
     char        Name[ENTITY_MAX_NAME];
 };
