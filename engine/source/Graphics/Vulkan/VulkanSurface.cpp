@@ -4,6 +4,7 @@
 #define SURFACE_OBJECT_TEXELS 8192.0f
 #define SURFACE_DISTANT_TEXEL 0.002f
 #define SURFACE_SIDE_TEXELS   500.0f
+#define SURFACE_UNWRAP_DETAIL 1.5f
 #define SURFACE_BOUNCE_PAIRS  7
 
 internal void CreateSurfaceAtlas(vulkan_context *context, vulkan_resources *res, VkCommandBuffer cmd)
@@ -44,18 +45,18 @@ internal void CollectSurfaces(vulkan_resources *res, render_commands *commands)
     }
 }
 
-internal surface_projection ProjectSurface(const Matrix4 &Model, const rectangle3 &bounds, Vector3 camera, real32 coarser)
+internal surface_projection ProjectSurface(const Matrix4 &Model, const gpu_mesh &mesh, Vector3 camera, real32 coarser)
 {
     Vector3        Columns[] = { Mat4Column(Model, 0), Mat4Column(Model, 1), Mat4Column(Model, 2) };
     Vector3        Scale     = Vector3(Length(Columns[0]), Length(Columns[1]), Length(Columns[2]));
-    Vector3        Units     = bounds.Max - bounds.Min;
+    Vector3        Units     = mesh.Bounds.Max - mesh.Bounds.Min;
     Vector3        Size      = Vector3(Units.X * Scale.X, Units.Y * Scale.Y, Units.Z * Scale.Z);
-    Vector3        Corner    = Mat4Transform(Model, bounds.Min, 1.0f);
+    Vector3        Corner    = Mat4Transform(Model, mesh.Bounds.Min, 1.0f);
     real32         Volume    = Dot(Columns[0], Cross(Columns[1], Columns[2]));
     real32         Area      = 2.0f * (Size.X * Size.Y + Size.Y * Size.Z + Size.Z * Size.X);
 
     surface_projection Result = {};
-    Result.Center = Mat4Transform(Model, Rect3Center(bounds), 1.0f);
+    Result.Center = Mat4Transform(Model, Rect3Center(mesh.Bounds), 1.0f);
     Result.Radius = 0.5f * Length(Size);
 
     real32 Texel = coarser * Clamp(0.001f, SquareRoot(Area / SURFACE_OBJECT_TEXELS), SURFACE_TEXEL_SIZE);
@@ -70,6 +71,7 @@ internal surface_projection ProjectSurface(const Matrix4 &Model, const rectangle
         Result.Size.Elements[Axis] = Texels;
         Result.WorldToTexel[Axis]  = Vector4(Row.X, Row.Y, Row.Z, -Dot(Row, Corner));
     }
+    Result.UnwrapTexels = (real32)(uint32)Minimum(SURFACE_UNWRAP_DETAIL * mesh.UnwrapSize * Maximum(Scale.X, Maximum(Scale.Y, Scale.Z)) / Result.TexelSize, SURFACE_SIDE_TEXELS);
     return Result;
 }
 
@@ -81,10 +83,11 @@ internal bool32 PlaceSurfaces(surface_scene *scene)
         for (uint32 Index = 0; Index < scene->ObjectCount; ++Index)
         {
             surface_projection *Projection = &scene->Projections[Index];
-            for (uint32 Side = 0; Side < 6; ++Side)
+            for (uint32 Side = 0; Side < SURFACE_SIDE_COUNT; ++Side)
             {
-                uint32 Width  = (uint32)Projection->Size.Elements[(Side / 2 + 1) % 3] + 2;
-                uint32 Height = (uint32)Projection->Size.Elements[(Side / 2 + 2) % 3] + 2;
+                bool32 Unwrap = Side == SURFACE_UNWRAP_SIDE;
+                uint32 Width  = (uint32)(Unwrap ? Projection->UnwrapTexels : Projection->Size.Elements[(Side / 2 + 1) % 3]) + 2;
+                uint32 Height = (uint32)(Unwrap ? Projection->UnwrapTexels : Projection->Size.Elements[(Side / 2 + 2) % 3]) + 2;
                 if (Height > Tallest || Height + 8 <= Tallest) continue;
 
                 if (X + Width > SURFACE_ATLAS_SIZE)
@@ -125,7 +128,7 @@ internal bool32 PrepareSurfaces(vulkan_resources *res, gpu_buffer *drawBuffer, f
         for (uint32 Index = 0; Index < Scene->ObjectCount; ++Index)
         {
             command_render_mesh *Command = atlas->Objects[Index];
-            Scene->Projections[Index] = ProjectSurface(Command->Transform, res->Meshes[Command->MeshHandle].Bounds, Camera, Coarser);
+            Scene->Projections[Index] = ProjectSurface(Command->Transform, res->Meshes[Command->MeshHandle], Camera, Coarser);
         }
         Placed = PlaceSurfaces(Scene);
     }
@@ -177,7 +180,7 @@ internal void DrawSurfaces(vulkan_context *context, vulkan_resources *res, gpu_b
     {
         command_render_mesh *Command = atlas->Objects[Index];
         BindParams(cmd, res->PipelineLayout, WriteDrawParams(res, drawBuffer, Command));
-        vkCmdDraw(cmd, res->Meshes[Command->MeshHandle].IndexCount, 3, 0, 0);
+        vkCmdDraw(cmd, res->Meshes[Command->MeshHandle].IndexCount, atlas->Scene.Projections[Index].UnwrapTexels > 0.0f ? 4 : 3, 0, 0);
     }
     vkCmdEndRendering(cmd);
     SurfaceBarrier(cmd);

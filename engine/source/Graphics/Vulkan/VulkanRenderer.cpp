@@ -130,7 +130,8 @@ internal void LoadAssets(vulkan_context *context, vulkan_resources *res, render_
                     Assert(!mesh->IndexCount);
 
                     *mesh = CreateMesh(vertices.Offset, entry->VertexCount, indices.Offset, entry->IndexCount);
-                    mesh->Bounds = entry->Bounds;
+                    mesh->Bounds     = entry->Bounds;
+                    mesh->UnwrapSize = entry->UnwrapSize;
                 }
                 else if (*header == Load_Texture)
                 {

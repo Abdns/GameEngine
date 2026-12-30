@@ -7,6 +7,8 @@ struct vs_output
     [[vk::location(1)]] float3 WorldNormal   : TEXCOORD1;
     [[vk::location(2)]] float3 Color         : COLOR0;
     [[vk::location(3)]] float  Height        : TEXCOORD2;
+    [[vk::location(4)]] nointerpolation float Object : TEXCOORD3;
+    [[vk::location(5)]] float2 Unwrap        : TEXCOORD4;
 };
 
 struct ps_output
@@ -35,9 +37,14 @@ vs_output VSMain(uint corner : SV_VertexID, uint instance : SV_InstanceID)
     uint   Axis   = (LongestAxis(Facing) + instance) % 3;
     bool   Back   = Facing[Axis] < 0.0;
     float  Depth  = Place[Axis] / SURFACE_ATLAS_SIZE;
+    bool   Light  = instance == 3;
+    bool   Unlit  = !Light && Scene.Projections[Object].UnwrapTexels > 0.0;
     bool   Hidden = instance != 0 && abs(Facing[Axis]) < SURFACE_MIN_FACING;
     output.Height   = Place[Axis];
+    output.Object   = Unlit ? -(float)params.Surface : (float)params.Surface;
+    output.Unwrap   = UnwrapTexel(Object, v.UV);
     output.Position = Hidden ? -1.0 : float4(CardTexel(Object, Axis, Back, Place) / SURFACE_ATLAS_SIZE * 2.0 - 1.0, Back ? Depth : 1.0 - Depth, 1.0);
+    if (Light) output.Position = float4(output.Unwrap / SURFACE_ATLAS_SIZE * 2.0 - 1.0, 0.5, 1.0);
     return output;
 }
 
@@ -47,9 +54,10 @@ ps_output PSMain(vs_output input)
     float Height = max(input.Height, 0.0);
 
     ps_output output;
-    output.Position = float4(input.WorldPosition, params.Surface);
+    output.Position = float4(input.WorldPosition, input.Object);
     output.Normal   = float4(SafeNormalize(input.WorldNormal), length(ddx(input.WorldPosition)));
     output.Color    = float4(saturate(input.Color * params.Material.Color.rgb), 0.0);
+    if (input.Object < 0.0) output.Position.x = PackTexel((uint2)input.Unwrap);
     output.Height   = float4(floor(Height) + 1.0, frac(Height), ddx(input.Height), ddy(input.Height));
     return output;
 }

@@ -61,7 +61,7 @@ float4 LoadSurface(uint Slot, int2 Texel)
 surface_point LoadPoint(int2 Texel)
 {
     float4 Position = LoadSurface(TEXTURE_SLOT_SURFACE_POSITION, Texel);
-    surface_point Point = { Position.xyz, LoadSurface(TEXTURE_SLOT_SURFACE_NORMAL, Texel).xyz, (uint)Position.w - 1 };
+    surface_point Point = { Position.xyz, LoadSurface(TEXTURE_SLOT_SURFACE_NORMAL, Texel).xyz, (uint)max(Position.w, 0.0) - 1 };
     return Point;
 }
 
@@ -89,6 +89,11 @@ uint LongestAxis(float3 V)
 float3 Turn(float3 V, uint Axis)
 {
     return float3(V[(Axis + 1) % 3], V[(Axis + 2) % 3], V[Axis]);
+}
+
+float2 UnwrapTexel(uint Object, float2 UV)
+{
+    return UnpackTexel(Scene.Projections[Object].SideTexels[SURFACE_UNWRAP_SIDE]) + UV * Scene.Projections[Object].UnwrapTexels;
 }
 
 float2 CardTexel(uint Object, uint Axis, bool Back, float3 Place)

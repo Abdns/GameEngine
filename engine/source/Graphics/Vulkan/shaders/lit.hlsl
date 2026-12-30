@@ -80,14 +80,14 @@ bool IsStoredAt(float2 texel, uint object, float3 position)
 	return stored.Object == object && distance(stored.Position, position) < 2.5 * Scene.Projections[object].TexelSize;
 }
 
-float4 SurfaceLight(uint object, float3 position, float3 N, float3 L)
+float4 SurfaceLight(uint object, float3 position, float2 uv, float3 N, float3 L)
 {
 	if (object == SURFACE_NONE) return float4(Globals.SkyColor, 1.0);
 
 	float3 place  = ToTexels(object, float4(position, 1.0));
 	float3 facing = CardNormal(object, N);
-	float2 texel  = 0.0;
-	bool   found  = false;
+	float2 texel  = UnwrapTexel(object, uv);
+	bool   found  = Scene.Projections[object].UnwrapTexels > 0.0;
 	for (uint side = 0; side < 3 && !found; ++side)
 	{
 		uint   axis  = (LongestAxis(facing) + side) % 3;
@@ -142,7 +142,7 @@ float4 PSMain(vs_output input) : SV_Target
 	float roughness = 0.5;
 	float metallic = 0.0;
 
-	float4 surfaceLight = SurfaceLight(params.Surface - 1, input.WorldPosition, N, L);
+	float4 surfaceLight = SurfaceLight(params.Surface - 1, input.WorldPosition, input.UV, N, L);
 	float NoL = saturate(dot(N, L));
 	float3 direct = BRDF(N, V, L, baseColor, roughness, metallic) * Globals.LightColor * NoL * surfaceLight.a;
 	float3 indirect = baseColor * (1.0 - metallic) * surfaceLight.rgb;

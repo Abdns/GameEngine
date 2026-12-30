@@ -23,7 +23,7 @@ static_assert(offsetof(draw_params, Material) == 64, "material params must follo
 static_assert(offsetof(draw_params, Vertices) == 96, "vertex address must match the shader layout");
 static_assert(offsetof(draw_params, Surface) == 112, "surface index must match the shader layout");
 static_assert(sizeof(draw_params) == 128, "draw params must match the shader layout");
-static_assert(sizeof(surface_projection) == 112, "surface projection stride must match the shader layout");
+static_assert(sizeof(surface_projection) == 128, "surface projection stride must match the shader layout");
 static_assert(offsetof(surface_projection, SideTexels) == 80, "atlas offsets must follow the projection rows");
 static_assert(sizeof(rect_params) == RECT_PARAMS_STRIDE, "rect params stride must match the shader stride");
 static_assert(sizeof(push_constants) == 16, "push constants contain only two GPU addresses");

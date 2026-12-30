@@ -19,6 +19,8 @@ struct loaded_skin
     uint32            *BindPoseBones;
 };
 
+#define UNWRAP_CHECK_TEXELS 256
+
 struct loaded_mesh
 {
     char Name[ENGA_MAX_ASSET_NAME];
@@ -131,6 +133,50 @@ internal uint32 GetAssetAnimationHandle(asset_store *Store, const char *Name)
     return Handle;
 }
 
+internal real32 UnwrapSize(loaded_mesh *Mesh)
+{
+    local_persist uint8 Used[UNWRAP_CHECK_TEXELS][UNWRAP_CHECK_TEXELS];
+    ZeroArray(ArrayCount(Used), Used);
+
+    real32 Surface = 0.0f, Unwrapped = 0.0f, Missing = 0.0f;
+    for (uint32 Index = 0; Index < Mesh->IndexCount; Index += 3)
+    {
+        enga_vertex *A = &Mesh->Vertices[Mesh->Indices[Index]];
+        enga_vertex *B = &Mesh->Vertices[Mesh->Indices[Index + 1]];
+        enga_vertex *C = &Mesh->Vertices[Mesh->Indices[Index + 2]];
+        Vector3 Start  = Vector3(A->UV[0], A->UV[1], 0.0f);
+        Vector3 U      = Vector3(B->UV[0], B->UV[1], 0.0f) - Start;
+        Vector3 V      = Vector3(C->UV[0], C->UV[1], 0.0f) - Start;
+        real32  Double = U.X * V.Y - U.Y * V.X;
+        real32  Area   = 0.5f * Length(Cross(EngaVertexPosition(B) - EngaVertexPosition(A), EngaVertexPosition(C) - EngaVertexPosition(A)));
+        Surface   += Area;
+        Unwrapped += 0.5f * Abs(Double);
+        if (Abs(Double) < 1.0e-12f)
+        {
+            Missing += Area;
+            continue;
+        }
+
+        uint32 MinX = (uint32)(UNWRAP_CHECK_TEXELS * Clamp01(Start.X + Minimum(0.0f, Minimum(U.X, V.X))));
+        uint32 MinY = (uint32)(UNWRAP_CHECK_TEXELS * Clamp01(Start.Y + Minimum(0.0f, Minimum(U.Y, V.Y))));
+        uint32 MaxX = (uint32)(UNWRAP_CHECK_TEXELS * Clamp01(Start.X + Maximum(0.0f, Maximum(U.X, V.X))));
+        uint32 MaxY = (uint32)(UNWRAP_CHECK_TEXELS * Clamp01(Start.Y + Maximum(0.0f, Maximum(U.Y, V.Y))));
+        for (uint32 Y = MinY; Y <= MaxY && Y < UNWRAP_CHECK_TEXELS; ++Y)
+        {
+            for (uint32 X = MinX; X <= MaxX && X < UNWRAP_CHECK_TEXELS; ++X)
+            {
+                Vector3 P    = Vector3((X + 0.5f) / UNWRAP_CHECK_TEXELS, (Y + 0.5f) / UNWRAP_CHECK_TEXELS, 0.0f) - Start;
+                real32  OnU  = (P.X * V.Y - P.Y * V.X) / Double;
+                real32  OnV  = (U.X * P.Y - U.Y * P.X) / Double;
+                if (OnU < 0.001f || OnV < 0.001f || OnU + OnV > 0.999f) continue;
+                if (Used[Y][X]) return 0.0f;
+                Used[Y][X] = 1;
+            }
+        }
+    }
+    return Missing < 0.01f * Surface ? SquareRoot(Surface / Unwrapped) : 0.0f;
+}
+
 internal uint32 AddMesh(asset_store *Store, render_commands *Commands, loaded_mesh Mesh)
 {
     Assert(Store->MeshCount < ArrayCount(Store->Meshes));
@@ -149,7 +195,7 @@ internal uint32 AddMesh(asset_store *Store, render_commands *Commands, loaded_me
 
     uint32 Handle = Store->MeshCount++;
     Store->Meshes[Handle] = Mesh;
-    PushLoadMesh(Commands, Handle, Mesh.Vertices, Mesh.VertexCount, Mesh.Indices, Mesh.IndexCount, Rect3MinMax(Mesh.BoundsMin, Mesh.BoundsMax));
+    PushLoadMesh(Commands, Handle, Mesh.Vertices, Mesh.VertexCount, Mesh.Indices, Mesh.IndexCount, Rect3MinMax(Mesh.BoundsMin, Mesh.BoundsMax), UnwrapSize(&Mesh));
 
     return Handle;
 }

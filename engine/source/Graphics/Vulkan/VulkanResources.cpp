@@ -14,6 +14,7 @@ struct gpu_mesh
     uint32 FirstIndex;
     uint32 IndexCount;
     rectangle3 Bounds;
+    real32     UnwrapSize;
 };
 
 struct surface_atlas

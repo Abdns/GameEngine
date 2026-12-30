@@ -21,6 +21,8 @@
 #define SURFACE_ATLAS_SIZE  1024
 #define SURFACE_MAX_OBJECTS 512
 #define SURFACE_MAX_LAMPS   16
+#define SURFACE_UNWRAP_SIDE 6
+#define SURFACE_SIDE_COUNT  7
 #define SURFACE_SKY_RAYS    16
 #define SURFACE_LAMP_RAYS   3
 #define SURFACE_SUN_RAY     (SURFACE_SKY_RAYS + SURFACE_LAMP_RAYS)
@@ -59,9 +61,12 @@ struct surface_projection
     float3 Size;
     float  TexelSize;
     float4 WorldToTexel[3];
-    uint   SideTexels[6];
+    uint   SideTexels[SURFACE_SIDE_COUNT];
+    float  UnwrapTexels;
     uint   ProjectionPad0;
     uint   ProjectionPad1;
+    uint   ProjectionPad2;
+    uint   ProjectionPad3;
 };
 
 struct surface_lamp
