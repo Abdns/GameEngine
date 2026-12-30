@@ -14,6 +14,7 @@ struct gpu_mesh
     uint32 FirstIndex;
     uint32 IndexCount;
     rectangle3 Bounds;
+    real32     Radius;
     real32     UnwrapSize;
 };
 
@@ -27,6 +28,10 @@ struct surface_atlas
     command_render_mesh *Objects[SURFACE_MAX_OBJECTS];
     surface_scene        Scene;
     uint64               Hash;
+    uint64               TraceHash;
+    uint64               PlaceHashes[SURFACE_MAX_OBJECTS];
+    uint32               MovedSurface;
+    bool32               TraceAll;
 };
 
 struct descriptor_heap

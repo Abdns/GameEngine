@@ -131,36 +131,50 @@ void TraceCards(uint Object, uint Axis, float3 Origin, float3 Direction, float3 
     }
 }
 
+bool MeetsBall(uint Object, float3 Start, float3 Way)
+{
+    float3 Center = Scene.Projections[Object].Center - Start;
+    float  Along  = max(dot(Center, Way), 0.0);
+    return dot(Center, Center) - Along * Along <= Scene.Projections[Object].Radius * Scene.Projections[Object].Radius;
+}
+
+void TraceObject(uint Object, surface_point Point, float3 Start, float3 Way, bool AnyHit, inout uint Hit, inout float Length)
+{
+    if (!MeetsBall(Object, Start, Way)) return;
+
+    float3 Center    = Scene.Projections[Object].Center - Start;
+    float  Radius    = Scene.Projections[Object].Radius;
+    float  Texel     = Scene.Projections[Object].TexelSize;
+    float  Middle    = dot(Center, Way);
+    float3 Origin    = ToTexels(Object, float4(Start, 1.0));
+    float3 Direction = ToTexels(Object, float4(Way, 0.0));
+    float3 Inverse   = 1.0 / select(abs(Direction) < 1e-12, 1e-12, Direction);
+    float3 A         = (-0.001 - Origin) * Inverse;
+    float3 B         = (Scene.Projections[Object].Size + 0.001 - Origin) * Inverse;
+    float3 Near      = min(A, B);
+    float3 Far       = max(A, B);
+    float  Half      = sqrt(max(Radius * Radius - dot(Center, Center) + Middle * Middle, 0.0)) + 2.0 * Texel;
+    float  Entry     = max(0.0, max(Near.x, max(Near.y, Near.z)));
+    uint   EntryAxis = Entry == Near.x ? 0 : (Entry == Near.y ? 1 : 2);
+    float  End       = min(Middle + Half, min(Far.x, min(Far.y, Far.z)));
+    Entry = max(Entry, Middle - Half);
+    if (Entry >= min(End, Length)) return;
+
+    float SkipBack = Object == Point.Object ? 2.5 * Texel : 0.0;
+    for (uint I = 0; I < 3 && !(AnyHit && Hit != HIT_NOTHING); ++I)
+    {
+        uint Axis = (EntryAxis + I) % 3;
+        TraceCards(Object, Axis, Turn(Origin, Axis), Turn(Direction, Axis), Turn(Inverse, Axis), Entry, End, SkipBack, Hit, Length);
+    }
+}
+
 uint TraceRay(surface_point Point, surface_ray Ray, bool AnyHit)
 {
     float3 Start = RayOrigin(Point);
     uint   Hit   = HIT_NOTHING;
-    for (uint Object = 0; Object < Scene.ObjectCount; ++Object)
+    for (uint Object = 0; Object < Scene.ObjectCount && !(AnyHit && Hit != HIT_NOTHING); ++Object)
     {
-        float3 Center = Scene.Projections[Object].Center - Start;
-        float  Radius = Scene.Projections[Object].Radius;
-        float  Along  = max(dot(Center, Ray.Direction), 0.0);
-        if (dot(Center, Center) - Along * Along > Radius * Radius) continue;
-
-        float3 Origin    = ToTexels(Object, float4(Start, 1.0));
-        float3 Direction = ToTexels(Object, float4(Ray.Direction, 0.0));
-        float3 Inverse   = 1.0 / select(abs(Direction) < 1e-12, 1e-12, Direction);
-        float3 A         = (-0.001 - Origin) * Inverse;
-        float3 B         = (Scene.Projections[Object].Size + 0.001 - Origin) * Inverse;
-        float3 Near      = min(A, B);
-        float3 Far       = max(A, B);
-        float  Entry     = max(0.0, max(Near.x, max(Near.y, Near.z)));
-        float  End       = min(Far.x, min(Far.y, Far.z));
-        if (Entry >= min(End, Ray.Length)) continue;
-
-        float SkipBack  = Object == Point.Object ? 2.5 * Scene.Projections[Object].TexelSize : 0.0;
-        uint  EntryAxis = Entry == Near.x ? 0 : (Entry == Near.y ? 1 : 2);
-        for (uint I = 0; I < 3; ++I)
-        {
-            uint Axis = (EntryAxis + I) % 3;
-            TraceCards(Object, Axis, Turn(Origin, Axis), Turn(Direction, Axis), Turn(Inverse, Axis), Entry, End, SkipBack, Hit, Ray.Length);
-            if (AnyHit && Hit != HIT_NOTHING) return Hit;
-        }
+        TraceObject(Object, Point, Start, Ray.Direction, AnyHit, Hit, Ray.Length);
     }
     return Hit;
 }

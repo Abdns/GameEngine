@@ -45,19 +45,24 @@ internal void CollectSurfaces(vulkan_resources *res, render_commands *commands)
     }
 }
 
+internal Vector3 WorldSize(const Matrix4 &Model, const rectangle3 &bounds)
+{
+    Vector3 Units = bounds.Max - bounds.Min;
+    return Vector3(Units.X * Length(Mat4Column(Model, 0)), Units.Y * Length(Mat4Column(Model, 1)), Units.Z * Length(Mat4Column(Model, 2)));
+}
+
 internal surface_projection ProjectSurface(const Matrix4 &Model, const gpu_mesh &mesh, Vector3 camera, real32 coarser)
 {
     Vector3        Columns[] = { Mat4Column(Model, 0), Mat4Column(Model, 1), Mat4Column(Model, 2) };
     Vector3        Scale     = Vector3(Length(Columns[0]), Length(Columns[1]), Length(Columns[2]));
-    Vector3        Units     = mesh.Bounds.Max - mesh.Bounds.Min;
-    Vector3        Size      = Vector3(Units.X * Scale.X, Units.Y * Scale.Y, Units.Z * Scale.Z);
+    Vector3        Size      = WorldSize(Model, mesh.Bounds);
     Vector3        Corner    = Mat4Transform(Model, mesh.Bounds.Min, 1.0f);
     real32         Volume    = Dot(Columns[0], Cross(Columns[1], Columns[2]));
     real32         Area      = 2.0f * (Size.X * Size.Y + Size.Y * Size.Z + Size.Z * Size.X);
 
     surface_projection Result = {};
     Result.Center = Mat4Transform(Model, Rect3Center(mesh.Bounds), 1.0f);
-    Result.Radius = 0.5f * Length(Size);
+    Result.Radius = Minimum(0.5f * Length(Size), mesh.Radius * Maximum(Scale.X, Maximum(Scale.Y, Scale.Z)) + 0.0001f);
 
     real32 Texel = coarser * Clamp(0.001f, SquareRoot(Area / SURFACE_OBJECT_TEXELS), SURFACE_TEXEL_SIZE);
     while (Texel < SURFACE_DISTANT_TEXEL * (Length(Result.Center - camera) - Result.Radius)) Texel *= 2.0f;
@@ -73,6 +78,38 @@ internal surface_projection ProjectSurface(const Matrix4 &Model, const gpu_mesh 
     }
     Result.UnwrapTexels = (real32)(uint32)Minimum(SURFACE_UNWRAP_DETAIL * mesh.UnwrapSize * Maximum(Scale.X, Maximum(Scale.Y, Scale.Z)) / Result.TexelSize, SURFACE_SIDE_TEXELS);
     return Result;
+}
+
+internal void HideSides(surface_atlas *atlas, const gpu_mesh *meshes, Vector3 camera)
+{
+    surface_scene *Scene = &atlas->Scene;
+    rectangle3     Room  = { camera, camera };
+    for (uint32 Index = 0; Index < Scene->ObjectCount; ++Index)
+    {
+        const Matrix4    &Model  = atlas->Objects[Index]->Transform;
+        const rectangle3 &Bounds = meshes[atlas->Objects[Index]->MeshHandle].Bounds;
+        Vector3           Half   = 0.5f * (Bounds.Max - Bounds.Min);
+        for (uint32 Axis = 0; Axis < 3; ++Axis)
+        {
+            real32 Center = Scene->Projections[Index].Center.Elements[Axis];
+            real32 Reach  = Abs(Model.Elements[0][Axis]) * Half.X + Abs(Model.Elements[1][Axis]) * Half.Y + Abs(Model.Elements[2][Axis]) * Half.Z;
+            Room.Min.Elements[Axis] = Minimum(Room.Min.Elements[Axis], Center - Reach);
+            Room.Max.Elements[Axis] = Maximum(Room.Max.Elements[Axis], Center + Reach);
+        }
+    }
+
+    Vector3 Middle = Rect3Center(Room);
+    Vector3 Half   = 0.5f * (Room.Max - Room.Min);
+    for (uint32 Index = 0; Index < Scene->ObjectCount * 3; ++Index)
+    {
+        surface_projection *Projection = &Scene->Projections[Index / 3];
+        uint32  Axis   = Index % 3;
+        Vector4 Row    = Projection->WorldToTexel[Axis];
+        real32  Center = Dot(Row.XYZ, Middle) + Row.W;
+        real32  Reach  = Abs(Row.X) * Half.X + Abs(Row.Y) * Half.Y + Abs(Row.Z) * Half.Z;
+        if (Center + Reach < Projection->Size.Elements[Axis] + 0.25f) Projection->HiddenSides |= 1u << (Axis * 2);
+        if (Center - Reach > -0.25f)                                  Projection->HiddenSides |= 2u << (Axis * 2);
+    }
 }
 
 internal bool32 PlaceSurfaces(surface_scene *scene)
@@ -132,30 +169,46 @@ internal bool32 PrepareSurfaces(vulkan_resources *res, gpu_buffer *drawBuffer, f
         }
         Placed = PlaceSurfaces(Scene);
     }
+    HideSides(atlas, res->Meshes, Camera);
 
-    uint64 Hash = shaderTime;
+    uint64 Hash         = shaderTime;
+    uint64 TraceHash    = shaderTime;
+    uint32 MovedCount   = 0;
+    atlas->MovedSurface = 0;
     for (uint32 Index = 0; Index < Scene->ObjectCount; ++Index)
     {
         command_render_mesh      *Command    = atlas->Objects[Index];
         const surface_projection &Projection = Scene->Projections[Index];
-        AddHash(&Hash, Command->MeshHandle);
+        uint64                    PlaceHash  = 0;
+        AddHash(&PlaceHash, Command->MeshHandle);
+        AddHash(&PlaceHash, Projection);
+        AddHash(&Hash, PlaceHash);
         AddHash(&Hash, Command->Params.Color);
-        AddHash(&Hash, Projection);
+        if (PlaceHash != atlas->PlaceHashes[Index])
+        {
+            atlas->PlaceHashes[Index] = PlaceHash;
+            atlas->MovedSurface       = Index + 1;
+            ++MovedCount;
+        }
 
         if (Command->Params.Emission > 0.0f && Scene->LampCount < SURFACE_MAX_LAMPS)
         {
-            Scene->Lamps[Scene->LampCount++] = { Projection.Center, Projection.Radius / SquareRoot(3.0f), Command->Params.Emission * Command->Params.Color.XYZ };
+            Scene->Lamps[Scene->LampCount++] = { Projection.Center, Length(WorldSize(Command->Transform, res->Meshes[Command->MeshHandle].Bounds)) / SquareRoot(12.0f), Command->Params.Emission * Command->Params.Color.XYZ };
         }
     }
-    AddHash(&Hash, Scene->Lamps);
-    AddHash(&Hash, globals->LightDir);
-    AddHash(&Hash, globals->LightColor);
+    AddHash(&TraceHash, Scene->ObjectCount);
+    AddHash(&TraceHash, Scene->Lamps);
+    AddHash(&TraceHash, globals->LightDir);
+    AddHash(&TraceHash, globals->LightColor);
+    AddHash(&Hash, TraceHash);
     AddHash(&Hash, globals->SkyColor);
 
     globals->Scene = BufferWrite(drawBuffer, Scene, sizeof(*Scene), 16).Gpu;
 
     bool32 Changed = Hash != atlas->Hash;
-    atlas->Hash = Hash;
+    atlas->TraceAll  = TraceHash != atlas->TraceHash || MovedCount > 1;
+    atlas->Hash      = Hash;
+    atlas->TraceHash = TraceHash;
     return Changed;
 }
 
@@ -205,7 +258,10 @@ internal void RenderSurfaceLight(vulkan_context *context, vulkan_resources *res,
     CmdClearImage(cmd, res->Surface.Images[SURFACE_IMAGE_SCRATCH].Image);
     DrawSurfaces(context, res, drawBuffer, &pipelines->Render[Pipeline_Surface], cmd);
 
-    RunSurfacePass(context, res, drawBuffer, Trace, SURFACE_RAY_COUNT, {}, cmd);
+    if (res->Surface.TraceAll || res->Surface.MovedSurface)
+    {
+        RunSurfacePass(context, res, drawBuffer, Trace, SURFACE_RAY_COUNT, { 0, 0, 0, 0, res->Surface.TraceAll ? 0 : res->Surface.MovedSurface }, cmd);
+    }
     for (uint32 Pair = 1; Pair <= SURFACE_BOUNCE_PAIRS; ++Pair)
     {
         RunSurfacePass(context, res, drawBuffer, Gather, 1, { SURFACE_IMAGE_SCRATCH, SURFACE_IMAGE_LIGHT }, cmd);

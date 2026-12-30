@@ -101,7 +101,7 @@ internal void LoadAssets(vulkan_context *context, vulkan_resources *res, render_
         {
             DestroyBuffer(context, &res->VertexBuffer);
             DestroyBuffer(context, &res->IndexBuffer);
-            res->Surface.Hash = 0;
+            res->Surface.Hash = res->Surface.TraceHash = 0;
             ZeroArray(ArrayCount(res->Meshes), res->Meshes);
         }
         res->VertexBuffer = CreateBuffer(context, Buffer_GpuShared, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, sizeof(vertex) * commands->VertexCount);
@@ -132,6 +132,10 @@ internal void LoadAssets(vulkan_context *context, vulkan_resources *res, render_
                     *mesh = CreateMesh(vertices.Offset, entry->VertexCount, indices.Offset, entry->IndexCount);
                     mesh->Bounds     = entry->Bounds;
                     mesh->UnwrapSize = entry->UnwrapSize;
+                    for (uint32 VertexIndex = 0; VertexIndex < entry->VertexCount; ++VertexIndex)
+                    {
+                        mesh->Radius = Maximum(mesh->Radius, Length(((const vertex *)entry->Vertices)[VertexIndex].Position - Rect3Center(mesh->Bounds)));
+                    }
                 }
                 else if (*header == Load_Texture)
                 {

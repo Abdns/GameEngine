@@ -37,8 +37,10 @@ vs_output VSMain(uint corner : SV_VertexID, uint instance : SV_InstanceID)
     uint   Axis   = (LongestAxis(Facing) + instance) % 3;
     bool   Back   = Facing[Axis] < 0.0;
     float  Depth  = Place[Axis] / SURFACE_ATLAS_SIZE;
+    float  Edge   = Back ? 0.0 : Scene.Projections[Object].Size[Axis];
+    bool   Unseen = (Scene.Projections[Object].HiddenSides >> (Axis * 2 + Back) & 1) && abs(Facing[Axis]) > 0.9999 && abs(Place[Axis] - Edge) < 0.25;
     bool   Light  = instance == 3;
-    bool   Unlit  = !Light && Scene.Projections[Object].UnwrapTexels > 0.0;
+    bool   Unlit  = !Light && (Unseen || Scene.Projections[Object].UnwrapTexels > 0.0);
     bool   Hidden = instance != 0 && abs(Facing[Axis]) < SURFACE_MIN_FACING;
     output.Height   = Place[Axis];
     output.Object   = Unlit ? -(float)params.Surface : (float)params.Surface;
@@ -57,7 +59,7 @@ ps_output PSMain(vs_output input)
     output.Position = float4(input.WorldPosition, input.Object);
     output.Normal   = float4(SafeNormalize(input.WorldNormal), length(ddx(input.WorldPosition)));
     output.Color    = float4(saturate(input.Color * params.Material.Color.rgb), 0.0);
-    if (input.Object < 0.0) output.Position.x = PackTexel((uint2)input.Unwrap);
+    if (input.Object < 0.0 && Scene.Projections[params.Surface - 1].UnwrapTexels > 0.0) output.Position.x = PackTexel((uint2)input.Unwrap);
     output.Height   = float4(floor(Height) + 1.0, frac(Height), ddx(input.Height), ddy(input.Height));
     return output;
 }

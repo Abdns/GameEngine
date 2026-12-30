@@ -62,11 +62,11 @@ struct surface_projection
     float  TexelSize;
     float4 WorldToTexel[3];
     uint   SideTexels[SURFACE_SIDE_COUNT];
+    uint   HiddenSides;
     float  UnwrapTexels;
     uint   ProjectionPad0;
     uint   ProjectionPad1;
     uint   ProjectionPad2;
-    uint   ProjectionPad3;
 };
 
 struct surface_lamp
@@ -92,6 +92,7 @@ struct surface_pass
     uint Target;
     uint Step;
     uint Last;
+    uint MovedSurface;
 };
 
 struct frame_globals
