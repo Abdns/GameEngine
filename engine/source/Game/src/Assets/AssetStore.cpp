@@ -177,17 +177,10 @@ internal real32 UnwrapSize(loaded_mesh *Mesh)
     return Missing < 0.01f * Surface ? SquareRoot(Surface / Unwrapped) : 0.0f;
 }
 
-internal real32 VertexDistance(loaded_mesh *Mesh, uint32 A, uint32 B)
+internal uint32 *FindCopies(memory_arena *Arena, loaded_mesh *Mesh)
 {
-    if (B == Mesh->VertexCount) return REAL32_LARGE;
-    return Length(EngaVertexPosition(&Mesh->Vertices[A]) - EngaVertexPosition(&Mesh->Vertices[B]));
-}
-
-internal uint32 *FindSeams(memory_arena *Arena, loaded_mesh *Mesh)
-{
-    uint32  Count   = Mesh->VertexCount;
-    uint32 *Nearest = PushArray(Arena, 2 * Count, uint32);
-    uint32 *Copy    = Nearest + Count;
+    uint32  Count  = Mesh->VertexCount;
+    uint32 *Copies = PushArray(Arena, Count, uint32);
 
     temporary_memory Temp = BeginTemporaryMemory(Arena);
     uint32 *Slots = PushArray(Arena, 2 * Count, uint32);
@@ -201,37 +194,15 @@ internal uint32 *FindSeams(memory_arena *Arena, loaded_mesh *Mesh)
         {
             enga_vertex *Other = &Mesh->Vertices[Slots[Slot] - 1];
             real32       Turn  = Other->Normal[0] * Vertex->Normal[0] + Other->Normal[1] * Vertex->Normal[1] + Other->Normal[2] * Vertex->Normal[2];
-            if (Turn > 0.9f && VertexDistance(Mesh, Index, Slots[Slot] - 1) < 0.00001f) break;
+            if (Turn > 0.9f && Length(EngaVertexPosition(Other) - EngaVertexPosition(Vertex)) < 0.00001f) break;
         }
-        uint32 First = Slots[Slot] ? Slots[Slot] - 1 : Index;
-        Slots[Slot]  = First + 1;
-        Copy[Index]  = First == Index ? Index : Copy[First];
-        Copy[First]  = Index;
-    }
-
-    uint32 *Reached = Slots;
-    ZeroArray(Count, Reached);
-    for (uint32 Index = 0; Index < Count; ++Index) Nearest[Index] = Copy[Index] == Index ? Count : Index;
-    for (uint32 Sweep = 1, Last = 0; Sweep <= Last + 1; ++Sweep)
-    {
-        for (uint32 Corner = 0; Corner < Mesh->IndexCount; ++Corner)
-        {
-            uint32 Ends[2] = { Mesh->Indices[Corner], Mesh->Indices[Corner % 3 == 2 ? Corner - 2 : Corner + 1] };
-            for (uint32 Side = 0; Side < 2; ++Side)
-            {
-                uint32 From = Ends[Side], To = Ends[1 - Side];
-                if (Reached[From] + 1 < Sweep || Nearest[From] == Nearest[To] ||
-                    VertexDistance(Mesh, To, Nearest[From]) >= VertexDistance(Mesh, To, Nearest[To])) continue;
-
-                Nearest[To] = Nearest[From];
-                Reached[To] = Last = Sweep;
-            }
-        }
+        uint32 First  = Slots[Slot] ? Slots[Slot] - 1 : Index;
+        Slots[Slot]   = First + 1;
+        Copies[Index] = First == Index ? Index : Copies[First];
+        Copies[First] = Index;
     }
     EndTemporaryMemory(Temp);
-
-    for (uint32 Index = 0; Index < Count; ++Index) if (Nearest[Index] == Count) Nearest[Index] = Index;
-    return Nearest;
+    return Copies;
 }
 
 internal uint32 AddMesh(asset_store *Store, memory_arena *Arena, render_commands *Commands, loaded_mesh Mesh)
@@ -251,11 +222,11 @@ internal uint32 AddMesh(asset_store *Store, memory_arena *Arena, render_commands
     }
 
     real32  Unwrap = UnwrapSize(&Mesh);
-    uint32 *Seams  = Unwrap > 0.0f ? FindSeams(Arena, &Mesh) : 0;
+    uint32 *Copies = Unwrap > 0.0f ? FindCopies(Arena, &Mesh) : 0;
 
     uint32 Handle = Store->MeshCount++;
     Store->Meshes[Handle] = Mesh;
-    PushLoadMesh(Commands, Handle, Mesh.Vertices, Mesh.VertexCount, Mesh.Indices, Mesh.IndexCount, Rect3MinMax(Mesh.BoundsMin, Mesh.BoundsMax), Unwrap, Seams);
+    PushLoadMesh(Commands, Handle, Mesh.Vertices, Mesh.VertexCount, Mesh.Indices, Mesh.IndexCount, Rect3MinMax(Mesh.BoundsMin, Mesh.BoundsMax), Unwrap, Copies);
 
     return Handle;
 }

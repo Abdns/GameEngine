@@ -123,7 +123,7 @@ internal void LoadAssets(vulkan_context *context, vulkan_resources *res, render_
 
                     gpu_buffer_slice vertices = BufferWrite(&res->VertexBuffer, entry->Vertices, entry->VertexCount * sizeof(vertex), 4);
                     gpu_buffer_slice indices  = BufferWrite(&res->IndexBuffer,  entry->Indices,  entry->IndexCount  * sizeof(uint32), sizeof(uint32));
-                    if (entry->Seams) BufferWrite(&res->IndexBuffer, entry->Seams, 2 * entry->VertexCount * sizeof(uint32), sizeof(uint32));
+                    if (entry->Copies) BufferWrite(&res->IndexBuffer, entry->Copies, entry->VertexCount * sizeof(uint32), sizeof(uint32));
 
                     Assert(entry->MeshHandle < MAX_MESHES);
 

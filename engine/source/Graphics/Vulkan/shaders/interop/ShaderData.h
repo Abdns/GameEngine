@@ -51,8 +51,8 @@ struct draw_params
     gpu_ptr Indices;
     uint Surface;
     uint IndexCount;
-    uint VertexCount;
     uint DrawPad0;
+    uint DrawPad1;
 };
 
 struct surface_projection
