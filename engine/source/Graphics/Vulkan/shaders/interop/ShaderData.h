@@ -22,6 +22,7 @@
 #define SURFACE_MAX_OBJECTS 512
 #define SURFACE_MAX_LAMPS   16
 #define SURFACE_UNWRAP_SIDE 6
+#define SURFACE_LIGHT_DRAWS 5
 #define SURFACE_SIDE_COUNT  7
 #define SURFACE_SKY_RAYS    16
 #define SURFACE_LAMP_RAYS   3
@@ -49,9 +50,9 @@ struct draw_params
     gpu_ptr Vertices;
     gpu_ptr Indices;
     uint Surface;
+    uint IndexCount;
+    uint VertexCount;
     uint DrawPad0;
-    uint DrawPad1;
-    uint DrawPad2;
 };
 
 struct surface_projection

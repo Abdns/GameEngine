@@ -233,7 +233,7 @@ internal void DrawSurfaces(vulkan_context *context, vulkan_resources *res, gpu_b
     {
         command_render_mesh *Command = atlas->Objects[Index];
         BindParams(cmd, res->PipelineLayout, WriteDrawParams(res, drawBuffer, Command));
-        vkCmdDraw(cmd, res->Meshes[Command->MeshHandle].IndexCount, atlas->Scene.Projections[Index].UnwrapTexels > 0.0f ? 4 : 3, 0, 0);
+        vkCmdDraw(cmd, res->Meshes[Command->MeshHandle].IndexCount, atlas->Scene.Projections[Index].UnwrapTexels > 0.0f ? 3 + SURFACE_LIGHT_DRAWS : 3, 0, 0);
     }
     vkCmdEndRendering(cmd);
     SurfaceBarrier(cmd);

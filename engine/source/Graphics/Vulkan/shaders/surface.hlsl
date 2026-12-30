@@ -19,6 +19,8 @@ struct ps_output
     float4 Height   : SV_Target3;
 };
 
+static const float2 Shifts[SURFACE_LIGHT_DRAWS] = { float2(0.0, 0.0), float2(-0.2, 0.4), float2(0.2, -0.4), float2(0.4, 0.2), float2(-0.4, -0.2) };
+
 vs_output VSMain(uint corner : SV_VertexID, uint instance : SV_InstanceID)
 {
     draw_params params = LoadDrawParams(draw_params);
@@ -39,14 +41,14 @@ vs_output VSMain(uint corner : SV_VertexID, uint instance : SV_InstanceID)
     float  Depth  = Place[Axis] / SURFACE_ATLAS_SIZE;
     float  Edge   = Back ? 0.0 : Scene.Projections[Object].Size[Axis];
     bool   Unseen = (Scene.Projections[Object].HiddenSides >> (Axis * 2 + Back) & 1) && abs(Facing[Axis]) > 0.9999 && abs(Place[Axis] - Edge) < 0.25;
-    bool   Light  = instance == 3;
+    bool   Light  = instance >= 3;
     bool   Unlit  = !Light && (Unseen || Scene.Projections[Object].UnwrapTexels > 0.0);
     bool   Hidden = instance != 0 && abs(Facing[Axis]) < SURFACE_MIN_FACING;
     output.Height   = Place[Axis];
     output.Object   = Unlit ? -(float)params.Surface : (float)params.Surface;
     output.Unwrap   = UnwrapTexel(Object, v.UV);
     output.Position = Hidden ? -1.0 : float4(CardTexel(Object, Axis, Back, Place) / SURFACE_ATLAS_SIZE * 2.0 - 1.0, Back ? Depth : 1.0 - Depth, 1.0);
-    if (Light) output.Position = float4(output.Unwrap / SURFACE_ATLAS_SIZE * 2.0 - 1.0, 0.5, 1.0);
+    if (Light) output.Position = float4((output.Unwrap + Shifts[instance - 3]) / SURFACE_ATLAS_SIZE * 2.0 - 1.0, instance == 3 ? 0.5 : 0.6, 1.0);
     return output;
 }
 

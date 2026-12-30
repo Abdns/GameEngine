@@ -95,7 +95,7 @@ internal void LoadAssetsFromEngaMemory(asset_store *Store, memory_arena *Arena, 
                     AppendString(Mesh.Skin.Skeleton, sizeof(Mesh.Skin.Skeleton), 0, Entry->Mesh.Skeleton);
                 }
 
-                AddMesh(Store, Commands, Mesh);
+                AddMesh(Store, Arena, Commands, Mesh);
             } break;
 
             case Asset_Image:

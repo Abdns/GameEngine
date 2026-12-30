@@ -13,14 +13,14 @@ void CSMain(uint2 Texel : SV_DispatchThreadID)
     surface_point Point = LoadPoint(Texel);
     if (Point.Object == SURFACE_NONE)
     {
-        SurfaceImages[Pass.Target][Texel] = -1.0;
+        SurfaceImages[Pass.Target][Texel] = float4(Globals.SkyColor, -1.0);
         return;
     }
 
     float4 Sky = 0.0;
     for (uint Ray = 0; Ray < SURFACE_SKY_RAYS; ++Ray) Sky += HitLight(Texel, Ray);
 
-    float3 Light = Sky.rgb / SURFACE_SKY_RAYS;
+    float3 Light = Sky.rgb / max(SURFACE_SKY_RAYS - Sky.w, 1.0);
     for (uint Lamp = SURFACE_SKY_RAYS; Lamp < SURFACE_SUN_RAY; ++Lamp)
     {
         if (RayHit(Texel, Lamp) == HIT_NOTHING) Light += SurfaceRay(Texel, Lamp, Point).Light;

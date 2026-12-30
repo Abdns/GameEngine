@@ -7,6 +7,7 @@ struct vs_output
 	[[vk::location(1)]] float2 UV            : TEXCOORD0;
 	[[vk::location(2)]] float3 WorldPosition : TEXCOORD1;
 	[[vk::location(3)]] float3 WorldNormal   : TEXCOORD2;
+	[[vk::location(4)]] float3 SeamLight     : TEXCOORD3;
 };
 
 float D_GGX(float3 N, float3 H, float roughness)
@@ -113,6 +114,32 @@ float3 HeatColor(float3 light)
 	return pow(float3(0.5 + heat, 0.5, 0.5 - heat), 2.2);
 }
 
+float3 VertexLight(draw_params params, uint vertexID)
+{
+	float2 texel = UnwrapTexel(params.Surface - 1, LoadVertex(params.Vertices, vertexID).UV);
+	return Tex[TEXTURE_SLOT_SURFACE_LIGHT].SampleLevel(Samp, texel / SURFACE_ATLAS_SIZE, 0.0).rgb;
+}
+
+float3 SeamLight(draw_params params, uint vertexID, float3 position)
+{
+	uint object = params.Surface - 1;
+	if (object == SURFACE_NONE || Scene.Projections[object].UnwrapTexels == 0.0) return 0.0;
+
+	uint   seam  = LoadIndex(params.Indices, params.IndexCount + vertexID);
+	uint   copy  = seam;
+	float4 light = 0.0;
+	do
+	{
+		light += float4(VertexLight(params, copy), 1.0);
+		copy   = LoadIndex(params.Indices, params.IndexCount + params.VertexCount + copy);
+	}
+	while (copy != seam && light.a < 64.0);
+
+	float3 place = mul(params.Model, float4(LoadVertex(params.Vertices, seam).Position, 1.0)).xyz;
+	float  fade  = saturate(1.0 - distance(place, position) / (SURFACE_SEAM_FADE * Scene.Projections[object].TexelSize));
+	return (light.rgb / light.a - VertexLight(params, seam)) * fade * fade;
+}
+
 vs_output VSMain(uint vertexID : SV_VertexID)
 {
 	draw_params params = LoadDrawParams(draw_params);
@@ -126,6 +153,7 @@ vs_output VSMain(uint vertexID : SV_VertexID)
 	output.UV = v.UV;
 	output.WorldPosition = WorldPosition.xyz;
 	output.WorldNormal = TransformNormal((float3x3)params.Model, v.Normal);
+	output.SeamLight = SeamLight(params, vertexID, output.WorldPosition);
 
 	return output;
 }
@@ -143,6 +171,7 @@ float4 PSMain(vs_output input) : SV_Target
 	float metallic = 0.0;
 
 	float4 surfaceLight = SurfaceLight(params.Surface - 1, input.WorldPosition, input.UV, N, L);
+	surfaceLight.rgb = max(surfaceLight.rgb + input.SeamLight, 0.0);
 	float NoL = saturate(dot(N, L));
 	float3 direct = BRDF(N, V, L, baseColor, roughness, metallic) * Globals.LightColor * NoL * surfaceLight.a;
 	float3 indirect = baseColor * (1.0 - metallic) * surfaceLight.rgb;

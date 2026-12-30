@@ -5,6 +5,7 @@
 
 #define SURFACE_NONE       0xFFFFFFFF
 #define SURFACE_MIN_FACING 0.35
+#define SURFACE_SEAM_FADE  1.5
 
 #define HIT_NOTHING 0
 #define HIT_BACK    1

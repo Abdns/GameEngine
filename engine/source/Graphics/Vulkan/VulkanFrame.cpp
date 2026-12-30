@@ -97,6 +97,8 @@ internal VkDeviceAddress WriteDrawParams(vulkan_resources *res, gpu_buffer *draw
     params.Indices      = res->IndexBuffer.Address + (VkDeviceSize)mesh->FirstIndex * sizeof(uint32);
     params.Vertices     = res->VertexBuffer.Address + (VkDeviceSize)mesh->FirstVertex * sizeof(vertex);
     params.Surface      = command->Surface;
+    params.IndexCount   = mesh->IndexCount;
+    params.VertexCount  = mesh->VertexCount;
     if (command->PosedVertices)
     {
         params.Vertices = BufferWrite(drawBuffer, command->PosedVertices, mesh->VertexCount * sizeof(vertex), 16).Gpu;

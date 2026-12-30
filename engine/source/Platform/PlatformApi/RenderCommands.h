@@ -67,6 +67,7 @@ struct command_load_mesh
     uint32       IndexCount;
     rectangle3   Bounds;
     real32       UnwrapSize;
+    uint32      *Seams;
 };
 
 struct command_load_texture
@@ -251,7 +252,7 @@ inline void PushBindLight(render_commands* Commands, directional_light DirLight,
     }
 }
 
-inline void PushLoadMesh(render_commands *Commands, uint32 MeshHandle, void *Vertices, uint32 VertexCount, uint32 *Indices, uint32 IndexCount, rectangle3 Bounds, real32 UnwrapSize)
+inline void PushLoadMesh(render_commands *Commands, uint32 MeshHandle, void *Vertices, uint32 VertexCount, uint32 *Indices, uint32 IndexCount, rectangle3 Bounds, real32 UnwrapSize, uint32 *Seams)
 {
     command_load_mesh *cmd = (command_load_mesh *)PushRenderCommand(Commands, Load_Mesh);
     if (cmd)
@@ -263,9 +264,10 @@ inline void PushLoadMesh(render_commands *Commands, uint32 MeshHandle, void *Ver
         cmd->IndexCount  = IndexCount;
         cmd->Bounds      = Bounds;
         cmd->UnwrapSize  = UnwrapSize;
+        cmd->Seams       = Seams;
 
         Commands->VertexCount += VertexCount;
-        Commands->IndexCount  += IndexCount;
+        Commands->IndexCount  += IndexCount + (Seams ? 2 * VertexCount : 0);
     }
 }
 
